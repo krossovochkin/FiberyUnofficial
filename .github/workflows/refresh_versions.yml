@@ -15,6 +15,6 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
       - run: chmod +x gradlew
-      - run: ./gradlew wrapper --gradle-version latest
-      - run: ./gradlew refreshVersions
+      - run: ./gradlew wrapper --no-daemon --gradle-version latest
+      - run: ./gradlew refreshVersions --no-daemon
       - uses: peter-evans/create-pull-request@v8
