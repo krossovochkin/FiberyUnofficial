@@ -26,7 +26,7 @@ jobs:
       - name: Update version
         run: ./scripts/update_version.sh ${{ github.event.inputs.version }}
       - name: Test
-        run: ./gradlew detektAll lintDebug testDebug
+        run: ./gradlew detektAll lintDebug testDebug --no-daemon
       - name: Push changes
         uses: actions-js/push@master
         with:
@@ -38,7 +38,7 @@ jobs:
           echo "${{ secrets.RELEASE_KEY_STORE }}" >> keystore_base64.txt
           openssl base64 -d < keystore_base64.txt >> release-keystore-fibery-unofficial.jks
       - name: Build Release APK
-        run: ./gradlew aRelease
+        run: ./gradlew aRelease --no-daemon
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
