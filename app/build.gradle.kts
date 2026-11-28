@@ -11,6 +11,8 @@ android {
     defaultConfig {
         applicationId = "com.krossovochkin.fiberyunofficial"
         testInstrumentationRunner = "com.krossovochkin.fiberyunofficial.FiberyTestRunner"
+        // every test starts with a fresh app: no saved login, filters or caches
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
 
     signingConfigs {
@@ -42,6 +44,8 @@ android {
     }
 
     testOptions {
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
+
         managedDevices {
             localDevices {
                 create("pixel2api30") {
@@ -117,4 +121,5 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.hilt.android.testing)
     kspAndroidTest(libs.hilt.android.compiler)
+    androidTestUtil(libs.androidx.test.orchestrator)
 }

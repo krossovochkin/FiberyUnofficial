@@ -121,6 +121,8 @@ class FiberyEntryProvider(
             )
         }
         entry<EntityDetailsNavKey> { key ->
+            val context = LocalContext.current
+            val markwon = remember(context) { Markwon.create(context) }
             val entityDetailsViewModel =
                 hiltViewModel<EntityDetailsViewModel, EntityDetailsViewModel.Factory> { factory ->
                     factory.create(key)
@@ -128,6 +130,7 @@ class FiberyEntryProvider(
             StatusBarContrastEffect(entityDetailsViewModel.toolbarViewState.bgColor.toComposeColor())
             EntityDetailsScreen(
                 viewModel = entityDetailsViewModel,
+                markwon = markwon,
                 onBack = { navigationViewModel.pop() },
                 onEntitySelected = { navigationViewModel.onEntitySelected(it) },
                 onEntityFieldEdit = { parent, entity -> navigationViewModel.onEntityFieldEdit(parent, entity) },
