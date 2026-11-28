@@ -1,15 +1,14 @@
 package com.krossovochkin.fiberyunofficial
 
-import androidx.test.espresso.Espresso.closeSoftKeyboard
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.IdlingRegistry
-import androidx.test.espresso.IdlingResource
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.action.ViewActions.replaceText
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
-import androidx.test.ext.junit.rules.ActivityScenarioRule
-import com.krossovochkin.fiberyunofficial.idlingresource.OkHttpIdlingResource
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
+import com.jakewharton.threetenabp.AndroidThreeTen
 import com.krossovochkin.fiberyunofficial.pageobjects.AppListScreen
 import com.krossovochkin.fiberyunofficial.pageobjects.EntityDetailsScreen
 import com.krossovochkin.fiberyunofficial.pageobjects.EntityListScreen
@@ -17,62 +16,56 @@ import com.krossovochkin.fiberyunofficial.pageobjects.EntityTypeListScreen
 import com.krossovochkin.fiberyunofficial.pageobjects.LoginScreen
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
-import okhttp3.OkHttpClient
-import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import javax.inject.Inject
 
+private const val TIMEOUT_MILLIS = 30_000L
+
+@OptIn(ExperimentalTestApi::class)
 @HiltAndroidTest
 class AppTest {
 
     @get:Rule(order = 0)
-    var hiltRule = HiltAndroidRule(this)
+    val hiltRule = HiltAndroidRule(this)
 
     @get:Rule(order = 1)
-    val activityRule = ActivityScenarioRule(MainActivity::class.java)
-
-    @Inject
-    lateinit var okHttpClient: OkHttpClient
-
-    private val okHttpIdlingResource: IdlingResource by lazy {
-        OkHttpIdlingResource(okHttpClient.dispatcher)
-    }
+    val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Before
     fun setUp() {
-        hiltRule.inject()
-
-        IdlingRegistry.getInstance().register(okHttpIdlingResource)
-    }
-
-    @After
-    fun tearDown() {
-        IdlingRegistry.getInstance().unregister(okHttpIdlingResource)
+        // HiltTestApplication replaces App, so App.onCreate initialization has to be repeated here
+        AndroidThreeTen.init(InstrumentationRegistry.getInstrumentation().targetContext.applicationContext)
     }
 
     @Test
     fun goldenPathTest() {
         val accountName = "krossovochkin"
-        val token = System.getenv()["FIBERY_API_TOKEN"]!!
+        val token = requireNotNull(InstrumentationRegistry.getArguments().getString("FIBERY_API_TOKEN")) {
+            "FIBERY_API_TOKEN instrumentation argument is missing"
+        }
 
         // login
-        onView(LoginScreen.accountTextField).perform(replaceText(accountName))
-        onView(LoginScreen.tokenTextField).perform(replaceText(token))
-        closeSoftKeyboard()
-        onView(LoginScreen.signInButton).perform(click())
+        await(LoginScreen.accountTextField).performTextInput(accountName)
+        await(LoginScreen.tokenTextField).performTextInput(token)
+        await(LoginScreen.signInButton).performClick()
 
         // open test app
-        onView(AppListScreen.testAppItem).perform(click())
+        await(AppListScreen.testAppItem).performClick()
 
         // open entity type
-        onView(EntityTypeListScreen.parentItem).perform(click())
+        await(EntityTypeListScreen.parentItem).performClick()
 
         // open entity
-        onView(EntityListScreen.fullParentItem).perform(click())
+        await(EntityListScreen.fullParentItem).performClick()
 
         // verify entity details displayed
-        onView(EntityDetailsScreen.title).check(matches(isDisplayed()))
+        await(EntityDetailsScreen.deleteButton)
+        await(EntityDetailsScreen.title).assertIsDisplayed()
+    }
+
+    private fun await(matcher: SemanticsMatcher) = composeRule.run {
+        waitUntilAtLeastOneExists(matcher, TIMEOUT_MILLIS)
+        onAllNodes(matcher).onFirst()
     }
 }

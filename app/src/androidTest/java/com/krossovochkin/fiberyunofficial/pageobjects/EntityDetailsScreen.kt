@@ -1,10 +1,11 @@
 package com.krossovochkin.fiberyunofficial.pageobjects
 
-import android.view.View
-import androidx.test.espresso.matcher.ViewMatchers.withText
-import org.hamcrest.Matcher
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 
 object EntityDetailsScreen {
 
-    val title: Matcher<View> = withText("Full parent")
+    val deleteButton: SemanticsMatcher = hasContentDescription("Delete")
+    val title: SemanticsMatcher = hasText("Full parent")
 }

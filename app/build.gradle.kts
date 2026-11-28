@@ -41,6 +41,18 @@ android {
         kotlinCompilerExtensionVersion = libs.versions.androidx.compose.runtime.get()
     }
 
+    testOptions {
+        managedDevices {
+            localDevices {
+                create("pixel2api30") {
+                    device = "Pixel 2"
+                    apiLevel = 30
+                    systemImageSource = "aosp-atd"
+                }
+            }
+        }
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/versions/9/previous-compilation-data.bin"
@@ -97,6 +109,8 @@ dependencies {
 
     implementation(libs.core.splashscreen)
 
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)
