@@ -39,7 +39,7 @@ data class FiberyCommandArgsDto(
 @Serializable
 data class FiberyCommandArgsQueryDto(
     @SerialName("q/from")
-    val from: String,
+    val from: String? = null,
     @SerialName("q/select")
     val select: @Contextual Any,
     @SerialName("q/where")

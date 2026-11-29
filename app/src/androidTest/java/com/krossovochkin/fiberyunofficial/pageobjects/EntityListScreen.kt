@@ -1,10 +1,10 @@
 package com.krossovochkin.fiberyunofficial.pageobjects
 
-import android.view.View
-import androidx.test.espresso.matcher.ViewMatchers.withText
-import org.hamcrest.Matcher
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 
 object EntityListScreen {
 
-    val fullParentItem: Matcher<View> = withText("Full parent")
+    val fullParentItem: SemanticsMatcher = hasText("Full parent") and hasClickAction()
 }

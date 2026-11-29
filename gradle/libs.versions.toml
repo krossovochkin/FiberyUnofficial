@@ -53,6 +53,8 @@ androidx-test = "1.8.0-alpha04"
 
 androidx-test-rules = "1.8.0-alpha04"
 
+androidx-test-orchestrator = "1.7.0-alpha04"
+
 androidx-core = "1.19.1"
 
 androidx-lifecycle = "2.12.0-alpha02"
@@ -151,6 +153,8 @@ androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version
 
 espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "androidx-test-espresso" }
 
+androidx-test-orchestrator = { group = "androidx.test", name = "orchestrator", version.ref = "androidx-test-orchestrator" }
+
 androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidx-test" }
 
 androidx-test-rules = { group = "androidx.test", name = "rules", version.ref = "androidx-test-rules" }
@@ -166,6 +170,8 @@ compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = 
 compose-runtime = { group = "androidx.compose.runtime", name = "runtime" }
 
 compose-ui = { group = "androidx.compose.ui", name = "ui" }
+
+compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 
 compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 

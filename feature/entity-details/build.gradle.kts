@@ -22,6 +22,7 @@ dependencies {
     implementation(project(":core:presentation:color"))
     implementation(project(":core:presentation:viewmodel"))
 
+    implementation(libs.io.noties.markwon.core)
     implementation(libs.compose.foundation)
     implementation(libs.compose.lifecycle.viewmodel)
 }

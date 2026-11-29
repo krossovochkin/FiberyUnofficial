@@ -24,11 +24,13 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
+import javax.inject.Singleton
 
 private const val DATASTORE_NAME = "AUTH"
 
 private val Context.dataStore by preferencesDataStore(name = DATASTORE_NAME)
 
+@Singleton
 class AuthStorage @Inject constructor(
     @ApplicationContext context: Context,
     private val encryptionService: EncryptionService,

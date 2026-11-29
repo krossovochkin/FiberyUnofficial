@@ -34,6 +34,7 @@ import org.threeten.bp.LocalDateTime
 import org.threeten.bp.format.DateTimeFormatter
 import javax.inject.Inject
 
+private const val MULTI_SELECT_LIMIT = 100
 private const val PARAM_ID = "\$id"
 private const val PREFIX_COLLECTION_COUNT = "_collectionCount"
 
@@ -69,6 +70,9 @@ class GetEntityDetailsInteractor @Inject constructor(
         val richTexts = getEntityRichTextsQuery(
             entityData = entityData
         )
+        val multiSelects = getEntityMultiSelectsQuery(
+            entityData = entityData
+        )
 
         return fiberyServiceApi.getEntities(
             listOf(
@@ -77,7 +81,7 @@ class GetEntityDetailsInteractor @Inject constructor(
                     args = FiberyCommandArgsDto(
                         FiberyCommandArgsQueryDto(
                             from = entityData.schema.name,
-                            select = primitives + enums + relations + collections + richTexts,
+                            select = primitives + enums + relations + collections + richTexts + multiSelects,
                             where = listOf(
                                 FiberyApiConstants.Operator.EQUALS.value,
                                 listOf(FiberyApiConstants.Field.ID.value),
@@ -175,12 +179,13 @@ class GetEntityDetailsInteractor @Inject constructor(
             }
     }
 
-    private fun getEntityCollectionsQuery(
+    private suspend fun getEntityCollectionsQuery(
         entityData: FiberyEntityData
     ): List<Any> {
         return entityData.schema.fields
             .filter { fieldSchema ->
                 fieldSchema.meta.isCollection &&
+                    !fieldSchema.isMultiSelect() &&
                     fieldSchema.name != FiberyApiConstants.Field.DOCUMENTS.value &&
                     fieldSchema.name != FiberyApiConstants.Field.WHITEBOARDS.value
             }
@@ -189,6 +194,21 @@ class GetEntityDetailsInteractor @Inject constructor(
                     fieldSchema.name.wrapCollectionCount() to listOf(
                         "q/count",
                         listOf(fieldSchema.name, FiberyApiConstants.Field.ID.value)
+                    )
+                )
+            }
+    }
+
+    private suspend fun getEntityMultiSelectsQuery(
+        entityData: FiberyEntityData
+    ): List<Any> {
+        return entityData.schema.fields
+            .filter { fieldSchema -> fieldSchema.isMultiSelect() }
+            .map { fieldSchema ->
+                mapOf(
+                    fieldSchema.name to FiberyCommandArgsQueryDto(
+                        select = listOf(FiberyApiConstants.Field.ID.value),
+                        limit = MULTI_SELECT_LIMIT
                     )
                 )
             }
@@ -286,6 +306,13 @@ class GetEntityDetailsInteractor @Inject constructor(
         fieldSchema: FiberyFieldSchema
     ): FieldData? {
         return when {
+            fieldSchema.isMultiSelect() -> {
+                mapMultiSelectFieldData(
+                    fieldSchema = fieldSchema,
+                    data = data
+                )
+            }
+
             fieldSchema.meta.isCollection -> {
                 mapCollectionFieldData(
                     fieldSchema = fieldSchema,
@@ -498,7 +525,6 @@ class GetEntityDetailsInteractor @Inject constructor(
         )
     }
 
-    @Suppress("UnusedPrivateMember")
     private suspend fun mapMultiSelectFieldData(
         fieldSchema: FiberyFieldSchema,
         data: Map.Entry<String, Any>
@@ -506,16 +532,14 @@ class GetEntityDetailsInteractor @Inject constructor(
         val values = fiberyApiRepository.getEnumValues(fieldSchema.type)
 
         @Suppress("UNCHECKED_CAST")
-        val selectedValues = (
-            (data.value as? Map<String, Any>)
-                ?.get(FiberyApiConstants.Field.ID.value) as? List<Map<String, String>>
-            )
-            ?.map { it[FiberyApiConstants.Field.ID.value] }
-            ?.map { id -> values.first { value -> value.id == id } }
-            ?: emptyList()
+        val selectedIds = (data.value as? List<Map<String, Any>>)
+            .orEmpty()
+            .map { it[FiberyApiConstants.Field.ID.value] }
+            .toSet()
         return FieldData.MultiSelectFieldData(
             title = fieldSchema.displayName,
-            selectedValues = selectedValues,
+            // keeps the order of the options, the same as in the picker
+            selectedValues = values.filter { value -> value.id in selectedIds },
             values = values,
             schema = fieldSchema
         )
@@ -560,6 +584,10 @@ class GetEntityDetailsInteractor @Inject constructor(
             entityTypeSchema = fiberyApiRepository.getTypeSchema(fieldSchema.type),
             schema = fieldSchema
         )
+    }
+
+    private suspend fun FiberyFieldSchema.isMultiSelect(): Boolean {
+        return meta.isCollection && fiberyApiRepository.getTypeSchema(type).meta.isEnum
     }
 
     private fun FiberyEntityTypeSchema.getUiTitle(): String {

@@ -1,10 +1,10 @@
 package com.krossovochkin.fiberyunofficial.pageobjects
 
-import android.view.View
-import androidx.test.espresso.matcher.ViewMatchers.withText
-import org.hamcrest.Matcher
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 
 object AppListScreen {
 
-    val testAppItem: Matcher<View> = withText("Test App")
+    val testAppItem: SemanticsMatcher = hasText("Test App") and hasClickAction()
 }

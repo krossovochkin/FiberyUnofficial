@@ -1,15 +1,13 @@
 package com.krossovochkin.fiberyunofficial.pageobjects
 
-import android.view.View
-import androidx.test.espresso.matcher.ViewMatchers.withId
-import org.hamcrest.Matcher
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 
 object LoginScreen {
 
-    val accountTextField: Matcher<View> =
-        withId(com.krossovochkin.fiberyunofficial.login.R.id.accountEditText)
-    val tokenTextField: Matcher<View> =
-        withId(com.krossovochkin.fiberyunofficial.login.R.id.tokenEditText)
-    val signInButton: Matcher<View> =
-        withId(com.krossovochkin.fiberyunofficial.login.R.id.loginButton)
+    val accountTextField: SemanticsMatcher = hasText("Account name") and hasSetTextAction()
+    val tokenTextField: SemanticsMatcher = hasText("Token") and hasSetTextAction()
+    val signInButton: SemanticsMatcher = hasText("Sign in") and hasClickAction()
 }

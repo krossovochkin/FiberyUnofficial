@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
@@ -38,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import com.krossovochkin.fiberyunofficial.domain.FieldData
 
 @Composable
@@ -73,16 +75,21 @@ fun PickerMultiSelectScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                            .toggleable(
+                                value = checkedStates.value[index],
+                                role = Role.Checkbox,
+                                onValueChange = { isChecked ->
+                                    val updatedList = checkedStates.value.toMutableList()
+                                    updatedList[index] = isChecked
+                                    checkedStates.value = updatedList.toList()
+                                }
+                            )
+                            .padding(vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(
                             checked = checkedStates.value[index],
-                            onCheckedChange = { isChecked ->
-                                val updatedList = checkedStates.value.toMutableList()
-                                updatedList[index] = isChecked
-                                checkedStates.value = updatedList.toList()
-                            },
+                            onCheckedChange = null,
                             modifier = Modifier.padding(end = 8.dp)
                         )
                         Text(enumItem.title)
