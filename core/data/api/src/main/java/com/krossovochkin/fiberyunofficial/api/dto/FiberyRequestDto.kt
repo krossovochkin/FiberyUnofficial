@@ -38,8 +38,9 @@ data class FiberyCommandArgsDto(
 
 @Serializable
 data class FiberyCommandArgsQueryDto(
+    // omitted in sub-queries, where the key of the select item names the collection
     @SerialName("q/from")
-    val from: String,
+    val from: String? = null,
     @SerialName("q/select")
     val select: @Contextual Any,
     @SerialName("q/where")

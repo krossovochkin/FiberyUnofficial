@@ -34,6 +34,7 @@ import org.threeten.bp.LocalDateTime
 import org.threeten.bp.format.DateTimeFormatter
 import javax.inject.Inject
 
+private const val MULTI_SELECT_LIMIT = 100
 private const val PARAM_ID = "\$id"
 private const val PREFIX_COLLECTION_COUNT = "_collectionCount"
 
@@ -206,9 +207,8 @@ class GetEntityDetailsInteractor @Inject constructor(
             .map { fieldSchema ->
                 mapOf(
                     fieldSchema.name to FiberyCommandArgsQueryDto(
-                        from = fieldSchema.name,
                         select = listOf(FiberyApiConstants.Field.ID.value),
-                        limit = FiberyApiConstants.Limit.NO_LIMIT.value
+                        limit = MULTI_SELECT_LIMIT
                     )
                 )
             }
