@@ -11,7 +11,6 @@ android {
     defaultConfig {
         applicationId = "com.krossovochkin.fiberyunofficial"
         testInstrumentationRunner = "com.krossovochkin.fiberyunofficial.FiberyTestRunner"
-        // every test starts with a fresh app: no saved login, filters or caches
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
 
