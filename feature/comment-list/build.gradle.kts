@@ -24,4 +24,10 @@ dependencies {
 
     implementation(libs.compose.foundation)
     implementation(libs.compose.lifecycle.viewmodel)
+
+    testImplementation(libs.junit.junit)
+    testImplementation(libs.truth)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(project(":test:domain"))
+    testImplementation(project(":test:api"))
 }

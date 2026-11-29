@@ -31,7 +31,7 @@ class GetEntityTypeListInteractor @Inject constructor(
             .filter { it.meta.isDomain && it.name != FiberyApiConstants.Type.USER.value }
         return typesDto
             .filter { typeDto ->
-                typeDto.name.startsWith(appData.name)
+                typeDto.appName == appData.name
             }
     }
 }

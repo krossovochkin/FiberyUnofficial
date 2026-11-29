@@ -74,7 +74,7 @@ class GetCommentListInteractor @Inject constructor(
             .flatMap { it.value }
             .map {
                 FiberyCommentData(
-                    id = id,
+                    id = it[id] as String,
                     authorName = it[author] as String,
                     text = fiberyServiceApi.getDocument(secret = it[secret] as String).content,
                     createDate = LocalDateTime.parse(
