@@ -23,6 +23,7 @@ import com.krossovochkin.core.presentation.resources.NativeColor
 import com.krossovochkin.core.presentation.resources.NativeText
 import com.krossovochkin.core.presentation.ui.toolbar.ToolbarViewState
 import com.krossovochkin.fiberyunofficial.api.FiberyApiRepository
+import com.krossovochkin.fiberyunofficial.api.ignoreUnauthorized
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityFilterData
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityTypeSchema
 import com.krossovochkin.fiberyunofficial.domain.FiberyFieldSchema
@@ -73,39 +74,41 @@ class PickerFilterViewModel @AssistedInject constructor(
 
     init {
         viewModelScope.launch {
-            supportedFields = pickerFilterArgs.entityTypeSchema.fields
-                .filter {
-                    fiberyApiRepository.getTypeSchema(it.type).meta.isEnum &&
-                        !it.meta.isCollection
+            ignoreUnauthorized {
+                supportedFields = pickerFilterArgs.entityTypeSchema.fields
+                    .filter {
+                        fiberyApiRepository.getTypeSchema(it.type).meta.isEnum &&
+                            !it.meta.isCollection
+                    }
+
+                pickerFilterArgs.filter?.let { filter ->
+                    mergeType = FilterMergeType.fromMergeType(filter.mergeType)
+                    rows.clear()
+                    rows.addAll(
+                        filter.items.mapNotNull { item ->
+                            if (item is FiberyEntityFilterData.Item.SingleSelectItem) {
+                                RowEntry(
+                                    id = nextId++,
+                                    data = SingleSelectFilterItemData(
+                                        field = item.field,
+                                        condition = FilterCondition.fromCondition(item.condition),
+                                        items = fiberyApiRepository.getEnumValues(item.field.type),
+                                        selectedItem = item.param
+                                    )
+                                )
+                            } else {
+                                null
+                            }
+                        }
+                    )
                 }
 
-            pickerFilterArgs.filter?.let { filter ->
-                mergeType = FilterMergeType.fromMergeType(filter.mergeType)
-                rows.clear()
-                rows.addAll(
-                    filter.items.mapNotNull { item ->
-                        if (item is FiberyEntityFilterData.Item.SingleSelectItem) {
-                            RowEntry(
-                                id = nextId++,
-                                data = SingleSelectFilterItemData(
-                                    field = item.field,
-                                    condition = FilterCondition.fromCondition(item.condition),
-                                    items = fiberyApiRepository.getEnumValues(item.field.type),
-                                    selectedItem = item.param
-                                )
-                            )
-                        } else {
-                            null
-                        }
-                    }
-                )
-            }
+                if (rows.isEmpty()) {
+                    rows.add(RowEntry(id = nextId++, data = EmptyFilterItemData))
+                }
 
-            if (rows.isEmpty()) {
-                rows.add(RowEntry(id = nextId++, data = EmptyFilterItemData))
+                refresh()
             }
-
-            refresh()
         }
     }
 
@@ -127,15 +130,17 @@ class PickerFilterViewModel @AssistedInject constructor(
         }
 
         viewModelScope.launch {
-            val values = fiberyApiRepository.getEnumValues(field.type)
-            val entry = rows.getOrNull(position) ?: return@launch
-            entry.data = SingleSelectFilterItemData(
-                field = field,
-                condition = null,
-                items = values,
-                selectedItem = null
-            )
-            refresh()
+            ignoreUnauthorized {
+                val values = fiberyApiRepository.getEnumValues(field.type)
+                val entry = rows.getOrNull(position) ?: return@launch
+                entry.data = SingleSelectFilterItemData(
+                    field = field,
+                    condition = null,
+                    items = values,
+                    selectedItem = null
+                )
+                refresh()
+            }
         }
     }
 

@@ -21,8 +21,13 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -43,6 +48,13 @@ class AuthStorage @Inject constructor(
     private var account: String = ""
     private var token: String = ""
 
+    private val writeMutex = Mutex()
+
+    private val _loginExpirations = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Emits when the saved login is removed because the server rejected it */
+    val loginExpirations: SharedFlow<Unit> = _loginExpirations.asSharedFlow()
+
     init {
         // Load from DataStore immediately on creation
         runBlocking {
@@ -54,14 +66,34 @@ class AuthStorage @Inject constructor(
         if (!account.isValidAccount()) return false
         if (!token.isValidToken()) return false
 
-        dataStore.edit { prefs ->
-            prefs[accountKey] = encryptionService.encrypt(account)
-            prefs[tokenKey] = encryptionService.encrypt(token)
+        writeMutex.withLock {
+            dataStore.edit { prefs ->
+                prefs[accountKey] = encryptionService.encrypt(account)
+                prefs[tokenKey] = encryptionService.encrypt(token)
+            }
+            this.account = account
+            this.token = token
         }
-        this.account = account
-        this.token = token
 
         return true
+    }
+
+    /**
+     * Removes the saved login if [rejectedToken] is still the current token. Late responses to
+     * requests made with an already replaced or removed token are ignored.
+     */
+    suspend fun expireLogin(rejectedToken: String) {
+        writeMutex.withLock {
+            if (rejectedToken != token) return
+
+            dataStore.edit { prefs ->
+                prefs.remove(accountKey)
+                prefs.remove(tokenKey)
+            }
+            account = ""
+            token = ""
+            _loginExpirations.tryEmit(Unit)
+        }
     }
 
     suspend fun loadLogin(): Boolean {

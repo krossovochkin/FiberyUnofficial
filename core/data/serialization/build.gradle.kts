@@ -10,4 +10,7 @@ android {
 dependencies {
     api(libs.kotlinx.serialization.json)
     api(libs.threetenabp)
+
+    testImplementation(libs.junit.junit)
+    testImplementation(libs.truth)
 }

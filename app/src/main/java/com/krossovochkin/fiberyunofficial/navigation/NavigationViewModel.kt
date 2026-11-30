@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import com.krossovochkin.fiberyunofficial.api.FiberyApiConstants
+import com.krossovochkin.fiberyunofficial.api.ignoreUnauthorized
 import com.krossovochkin.fiberyunofficial.domain.FiberyAppData
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityData
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityFilterData
@@ -41,6 +42,10 @@ class NavigationViewModel @Inject constructor(
     val backstack: StateFlow<List<NavKey>> = _backstack.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            loginInteractor.observeLoginExpiration()
+                .collect { _backstack.value = listOf(LoginNavKey) }
+        }
         viewModelScope.launch {
             if (loginInteractor.isLoggedIn()) {
                 onLoginSuccess()
@@ -108,7 +113,7 @@ class NavigationViewModel @Inject constructor(
         parentEntityData: ParentEntityData,
         entity: FiberyEntityData?
     ) {
-        viewModelScope.launch {
+        launchUpdate {
             if (parentEntityData.fieldSchema.meta.isCollection && entity != null) {
                 // to-many relation (children list): add item, don't overwrite a single value
                 addEntityRelationInteractor.execute(
@@ -128,7 +133,7 @@ class NavigationViewModel @Inject constructor(
     fun onEntityFieldCleared(
         parentEntityData: ParentEntityData,
     ) {
-        viewModelScope.launch {
+        launchUpdate {
             updateEntityFieldInteractor.execute(
                 parentEntityData = parentEntityData,
                 selectedEntity = null
@@ -148,7 +153,7 @@ class NavigationViewModel @Inject constructor(
         selectedValue: FieldData.EnumItemData?
     ) {
         if (selectedValue != null) {
-            viewModelScope.launch {
+            launchUpdate {
                 updateSingleSelectFieldInteractor.execute(
                     parentEntityData = parentEntityData,
                     singleSelectItem = selectedValue
@@ -170,7 +175,7 @@ class NavigationViewModel @Inject constructor(
         addedItems: List<FieldData.EnumItemData>,
         removedItems: List<FieldData.EnumItemData>
     ) {
-        viewModelScope.launch {
+        launchUpdate {
             updateMultiSelectFieldInteractor.execute(
                 parentEntityData = parentEntityData,
                 addedItems = addedItems,
@@ -217,6 +222,12 @@ class NavigationViewModel @Inject constructor(
     fun pop() {
         _backstack.update {
             if (it.size > 1) it.dropLast(1) else it
+        }
+    }
+
+    private fun launchUpdate(update: suspend () -> Unit) {
+        viewModelScope.launch {
+            ignoreUnauthorized { update() }
         }
     }
 }

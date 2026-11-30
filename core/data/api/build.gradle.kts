@@ -13,4 +13,11 @@ dependencies {
     api(libs.retrofit)
     api(project(":core:data:serialization"))
     api(project(":core:domain"))
+
+    testImplementation(libs.junit.junit)
+    testImplementation(libs.truth)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockito.kotlin)
+    testImplementation(libs.converter.kotlinx.serialization)
+    testImplementation(project(":test:domain"))
 }

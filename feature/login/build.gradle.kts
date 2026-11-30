@@ -13,6 +13,7 @@ dependencies {
     api(libs.dagger)
     ksp(libs.dagger.compiler)
     api(libs.kotlinx.coroutines.core)
+    api(project(":core:data:api"))
     api(project(":core:data:auth"))
     implementation(project(":core:presentation:resources"))
 

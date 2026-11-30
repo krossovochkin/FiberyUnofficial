@@ -49,4 +49,8 @@ class FakeFiberyApiRepository(
     override suspend fun getEnumValues(typeName: String): List<FieldData.EnumItemData> {
         return requireNotNull(enumValues[typeName]) { "no options for $typeName" }
     }
+
+    override suspend fun clearCache() {
+        throw UnsupportedOperationException()
+    }
 }

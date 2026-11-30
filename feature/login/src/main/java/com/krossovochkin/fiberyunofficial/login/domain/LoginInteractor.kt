@@ -17,17 +17,29 @@
 package com.krossovochkin.fiberyunofficial.login.domain
 
 import com.krossovochkin.auth.AuthStorage
+import com.krossovochkin.fiberyunofficial.api.FiberyApiRepository
+import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 class LoginInteractor @Inject constructor(
-    private val authStorage: AuthStorage
+    private val authStorage: AuthStorage,
+    private val fiberyApiRepository: FiberyApiRepository
 ) {
 
     suspend fun login(account: String, token: String): Boolean {
-        return authStorage.saveLogin(account = account, token = token)
+        val isSaved = authStorage.saveLogin(account = account, token = token)
+        if (isSaved) {
+            // Cached data may belong to another account
+            fiberyApiRepository.clearCache()
+        }
+        return isSaved
     }
 
     suspend fun isLoggedIn(): Boolean {
         return authStorage.loadLogin()
+    }
+
+    fun observeLoginExpiration(): Flow<Unit> {
+        return authStorage.loginExpirations
     }
 }
