@@ -130,7 +130,6 @@ object ApiModule {
             val response = chain.proceed(newRequest)
 
             if (response.code == HttpURLConnection.HTTP_UNAUTHORIZED && token != null) {
-                // This is a network thread, so it can be blocked until the login is removed
                 runBlocking { authStorage.expireLogin(token) }
             }
             response
