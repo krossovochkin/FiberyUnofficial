@@ -45,16 +45,13 @@ interface FiberyApiRepository {
 
     suspend fun getEnumValues(typeName: String): List<FieldData.EnumItemData>
 
-    /** Forgets everything loaded from the server */
     suspend fun clearCache()
 }
 
 private const val FILE_NAME_TYPE_SCHEMAS = "type_schemas.json"
 
-/** How long loaded type schemas are used before they are requested again */
 private const val TYPE_SCHEMAS_TTL_MILLIS = 60 * 60 * 1000L
 
-/** How long old type schemas are used after a failed request, before the next attempt */
 private const val TYPE_SCHEMAS_RETRY_MILLIS = 60 * 1000L
 
 class FiberyApiRepositoryImpl(
@@ -166,7 +163,6 @@ class FiberyApiRepositoryImpl(
 
     private suspend fun refreshTypeSchemas(): List<FiberyEntityTypeSchema> {
         val loadedTypeSchemas = loadTypeSchemas()
-        // Saved copy is only a fallback, so failing to write it shouldn't fail the request
         runCatching { writeTypeSchemas(loadedTypeSchemas) }
         return keepTypeSchemas(loadedTypeSchemas, TYPE_SCHEMAS_TTL_MILLIS)
     }
@@ -183,7 +179,6 @@ class FiberyApiRepositoryImpl(
     private fun readTypeSchemas(): List<FiberyEntityTypeSchema> {
         val json = if (typeSchemasFile.exists()) typeSchemasFile.readText() else null
         return if (!json.isNullOrEmpty()) {
-            // A corrupt or outdated file is ignored, so that schemas are loaded from the server
             runCatching { serializer.jsonToList(json, FiberyEntityTypeSchema::class.java) }
                 .getOrDefault(emptyList())
         } else {
