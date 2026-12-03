@@ -53,4 +53,8 @@ class TestFiberyApiRepository : FiberyApiRepository {
     override suspend fun getEnumValues(typeName: String): List<FieldData.EnumItemData> {
         throw UnsupportedOperationException()
     }
+
+    override suspend fun clearCache() {
+        throw UnsupportedOperationException()
+    }
 }

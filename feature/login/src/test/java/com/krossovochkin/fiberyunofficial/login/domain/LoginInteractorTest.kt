@@ -18,16 +18,23 @@ package com.krossovochkin.fiberyunofficial.login.domain
 
 import com.google.common.truth.Truth.assertThat
 import com.krossovochkin.auth.AuthStorage
+import com.krossovochkin.fiberyunofficial.api.FiberyApiRepository
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class LoginInteractorTest {
 
     private val authStorage: AuthStorage = mock()
-    private val interactor = LoginInteractor(authStorage = authStorage)
+    private val fiberyApiRepository: FiberyApiRepository = mock()
+    private val interactor = LoginInteractor(
+        authStorage = authStorage,
+        fiberyApiRepository = fiberyApiRepository
+    )
 
     @Test
     fun `login saves account and token`() = runTest {
@@ -42,6 +49,32 @@ class LoginInteractorTest {
         whenever(authStorage.saveLogin(account = "account", token = "")).thenReturn(false)
 
         assertThat(interactor.login(account = "account", token = "")).isFalse()
+    }
+
+    @Test
+    fun `login clears cached data`() = runTest {
+        whenever(authStorage.saveLogin(account = "account", token = "token")).thenReturn(true)
+
+        interactor.login(account = "account", token = "token")
+
+        verify(fiberyApiRepository).clearCache()
+    }
+
+    @Test
+    fun `failed login keeps cached data`() = runTest {
+        whenever(authStorage.saveLogin(account = "account", token = "")).thenReturn(false)
+
+        interactor.login(account = "account", token = "")
+
+        verify(fiberyApiRepository, never()).clearCache()
+    }
+
+    @Test
+    fun `provides login expirations of the storage`() {
+        val expirations = MutableSharedFlow<Unit>()
+        whenever(authStorage.loginExpirations).thenReturn(expirations)
+
+        assertThat(interactor.observeLoginExpiration()).isEqualTo(expirations)
     }
 
     @Test

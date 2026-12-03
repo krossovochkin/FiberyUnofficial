@@ -17,6 +17,7 @@
 package com.krossovochkin.fiberyunofficial.api
 
 import android.content.Context
+import android.os.SystemClock
 import com.krossovochkin.fiberyunofficial.api.dto.FiberyCommand
 import com.krossovochkin.fiberyunofficial.api.dto.FiberyCommandArgsDto
 import com.krossovochkin.fiberyunofficial.api.dto.FiberyCommandArgsQueryDto
@@ -25,9 +26,12 @@ import com.krossovochkin.fiberyunofficial.api.mapper.FiberyEntityTypeMapper
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityTypeSchema
 import com.krossovochkin.fiberyunofficial.domain.FieldData
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 interface FiberyApiRepository {
 
@@ -40,18 +44,27 @@ interface FiberyApiRepository {
     suspend fun getTypeSchema(typeName: String): FiberyEntityTypeSchema
 
     suspend fun getEnumValues(typeName: String): List<FieldData.EnumItemData>
+
+    suspend fun clearCache()
 }
 
 private const val FILE_NAME_TYPE_SCHEMAS = "type_schemas.json"
+
+private const val TYPE_SCHEMAS_TTL_MILLIS = 60 * 60 * 1000L
+
+private const val TYPE_SCHEMAS_RETRY_MILLIS = 60 * 1000L
 
 class FiberyApiRepositoryImpl(
     private val context: Context,
     private val serializer: com.krossovochkin.serialization.Serializer,
     private val fiberyServiceApi: FiberyServiceApi,
-    private val fiberyEntityTypeMapper: FiberyEntityTypeMapper
+    private val fiberyEntityTypeMapper: FiberyEntityTypeMapper,
+    private val elapsedRealtime: () -> Long = { SystemClock.elapsedRealtime() }
 ) : FiberyApiRepository {
 
     private var typeSchemas: List<FiberyEntityTypeSchema> = emptyList()
+    private var typeSchemasExpireAt = 0L
+    private val typeSchemasMutex = Mutex()
     private val typeSchemasFile: File
         get() = File(context.cacheDir, FILE_NAME_TYPE_SCHEMAS)
 
@@ -65,32 +78,14 @@ class FiberyApiRepositoryImpl(
     }
 
     override suspend fun getTypeSchemas(): List<FiberyEntityTypeSchema> {
-        if (typeSchemas.isNotEmpty()) {
-            return typeSchemas
-        }
-
-        val persistedTypeSchemas = readTypeSchemas()
-        if (persistedTypeSchemas.isNotEmpty()) {
-            typeSchemas = persistedTypeSchemas
-            return typeSchemas
-        }
-
-        val loadedTypeSchemas = loadTypeSchemas()
-        writeTypeSchemas(loadedTypeSchemas)
-        typeSchemas = loadedTypeSchemas
-
-        return typeSchemas
+        return typeSchemasMutex.withLock { getActualTypeSchemas() }
     }
 
     override suspend fun getTypeSchema(typeName: String): FiberyEntityTypeSchema {
-        val type = findTypeSchema(typeName)
-
-        if (type == null) {
-            invalidate()
-            typeSchemas = getTypeSchemas()
+        return typeSchemasMutex.withLock {
+            findTypeSchema(getActualTypeSchemas(), typeName)
+                ?: findTypeSchema(refreshTypeSchemas(), typeName)!!
         }
-
-        return findTypeSchema(typeName)!!
     }
 
     override suspend fun getEnumValues(typeName: String): List<FieldData.EnumItemData> {
@@ -100,6 +95,14 @@ class FiberyApiRepositoryImpl(
             val values = loadSingleSelectValues(typeName)
             singleSelectValues[typeName] = values
             values
+        }
+    }
+
+    override suspend fun clearCache() {
+        typeSchemasMutex.withLock {
+            typeSchemas = emptyList()
+            typeSchemasFile.delete()
+            singleSelectValues.clear()
         }
     }
 
@@ -136,10 +139,48 @@ class FiberyApiRepositoryImpl(
             }
     }
 
+    /**
+     * Type schemas are requested from the server on the first access (so on every cold start) and
+     * once they expire. If the request fails, previously loaded or saved schemas are used.
+     */
+    private suspend fun getActualTypeSchemas(): List<FiberyEntityTypeSchema> {
+        if (typeSchemas.isNotEmpty() && elapsedRealtime() < typeSchemasExpireAt) {
+            return typeSchemas
+        }
+
+        return try {
+            refreshTypeSchemas()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val oldTypeSchemas = typeSchemas.ifEmpty { readTypeSchemas() }
+            if (oldTypeSchemas.isEmpty()) {
+                throw e
+            }
+            keepTypeSchemas(oldTypeSchemas, TYPE_SCHEMAS_RETRY_MILLIS)
+        }
+    }
+
+    private suspend fun refreshTypeSchemas(): List<FiberyEntityTypeSchema> {
+        val loadedTypeSchemas = loadTypeSchemas()
+        runCatching { writeTypeSchemas(loadedTypeSchemas) }
+        return keepTypeSchemas(loadedTypeSchemas, TYPE_SCHEMAS_TTL_MILLIS)
+    }
+
+    private fun keepTypeSchemas(
+        schemas: List<FiberyEntityTypeSchema>,
+        durationMillis: Long
+    ): List<FiberyEntityTypeSchema> {
+        typeSchemas = schemas
+        typeSchemasExpireAt = elapsedRealtime() + durationMillis
+        return schemas
+    }
+
     private fun readTypeSchemas(): List<FiberyEntityTypeSchema> {
         val json = if (typeSchemasFile.exists()) typeSchemasFile.readText() else null
         return if (!json.isNullOrEmpty()) {
-            return serializer.jsonToList(json, FiberyEntityTypeSchema::class.java)
+            runCatching { serializer.jsonToList(json, FiberyEntityTypeSchema::class.java) }
+                .getOrDefault(emptyList())
         } else {
             emptyList()
         }
@@ -159,12 +200,10 @@ class FiberyApiRepositoryImpl(
             .map(fiberyEntityTypeMapper::map)
     }
 
-    private fun invalidate() {
-        typeSchemas = emptyList()
-        typeSchemasFile.delete()
-    }
-
-    private fun findTypeSchema(typeName: String): FiberyEntityTypeSchema? {
-        return typeSchemas.find { it.name == typeName }
+    private fun findTypeSchema(
+        schemas: List<FiberyEntityTypeSchema>,
+        typeName: String
+    ): FiberyEntityTypeSchema? {
+        return schemas.find { it.name == typeName }
     }
 }

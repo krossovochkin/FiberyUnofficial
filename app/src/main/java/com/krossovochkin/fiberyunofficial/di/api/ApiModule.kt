@@ -29,12 +29,14 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.create
+import java.net.HttpURLConnection
 import javax.inject.Singleton
 
 @InstallIn(SingletonComponent::class)
@@ -119,12 +121,18 @@ object ApiModule {
                 originalUrl
             }
 
+            val token = authStorage.getToken()
             val newRequest = request.newBuilder()
                 .url(newUrl)
-                .addHeader("Authorization", "Token ${authStorage.getToken()}")
+                .addHeader("Authorization", "Token $token")
                 .addHeader("Content-Type", "application/json")
                 .build()
-            chain.proceed(newRequest)
+            val response = chain.proceed(newRequest)
+
+            if (response.code == HttpURLConnection.HTTP_UNAUTHORIZED && token != null) {
+                runBlocking { authStorage.expireLogin(token) }
+            }
+            response
         }
     }
 }
