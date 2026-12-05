@@ -155,3 +155,20 @@ dependencies {
     testImplementation(project(":test:core"))
     testImplementation(project(":test:domain"))
 }
+
+// Generated screenshot task names are long and include variant names, so these are stable aliases
+tasks.register("updateScreenshots") {
+    group = "verification"
+    description = "Makes reference images of screenshot tests"
+    dependsOn(
+        tasks.matching { it.name.startsWith("update") && it.name.endsWith("ScreenshotTestDefaultTestSuite") }
+    )
+}
+
+tasks.register("verifyScreenshots") {
+    group = "verification"
+    description = "Compares screenshot tests with reference images"
+    dependsOn(
+        tasks.matching { it.name.startsWith("test") && it.name.endsWith("ScreenshotTestDefaultTestSuite") }
+    )
+}
