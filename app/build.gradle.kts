@@ -4,6 +4,18 @@ plugins {
     id("com.google.dagger.hilt.android")
 }
 
+// Inside the suite block project(...) is not a dependency, so they are created here
+val composeBom = dependencies.platform(libs.compose.bom)
+val screenshotProjects = listOf(
+    ":core:domain",
+    ":feature:app-list",
+    ":feature:entity-type-list",
+    ":feature:entity-list",
+    ":feature:file-list",
+    ":feature:picker-entity",
+    ":test:domain"
+).map { dependencies.project(mapOf("path" to it)) }
+
 android {
     namespace = "com.krossovochkin.fiberyunofficial"
     testBuildType = "debug"
@@ -44,6 +56,21 @@ android {
 
     testOptions {
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
+
+        // Reference images are in src/screenshotTestDefaultDebug/reference. They have to be made
+        // on CI (see .github/workflows/screenshots.yml): rendering differs between machines.
+        screenshotTests.create("screenshotTest") {
+            engineVersion = libs.versions.screenshot.get()
+            targetVariants.add("debug")
+
+            dependencies {
+                implementation(composeBom)
+                implementation(libs.compose.ui.tooling.preview)
+                implementation(libs.compose.ui.tooling)
+                implementation(libs.screenshot.validation.api)
+                screenshotProjects.forEach { implementation(it) }
+            }
+        }
 
         managedDevices {
             localDevices {
@@ -127,4 +154,21 @@ dependencies {
     testImplementation(libs.mockito.kotlin)
     testImplementation(project(":test:core"))
     testImplementation(project(":test:domain"))
+}
+
+// Generated screenshot task names are long and include variant names, so these are stable aliases
+tasks.register("updateScreenshots") {
+    group = "verification"
+    description = "Makes reference images of screenshot tests"
+    dependsOn(
+        tasks.matching { it.name.startsWith("update") && it.name.endsWith("ScreenshotTestDefaultTestSuite") }
+    )
+}
+
+tasks.register("verifyScreenshots") {
+    group = "verification"
+    description = "Compares screenshot tests with reference images"
+    dependsOn(
+        tasks.matching { it.name.startsWith("test") && it.name.endsWith("ScreenshotTestDefaultTestSuite") }
+    )
 }
