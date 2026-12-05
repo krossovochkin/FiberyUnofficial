@@ -125,4 +125,6 @@ dependencies {
     testImplementation(libs.junit.junit)
     testImplementation(libs.truth)
     testImplementation(libs.mockito.kotlin)
+    testImplementation(project(":test:core"))
+    testImplementation(project(":test:domain"))
 }
