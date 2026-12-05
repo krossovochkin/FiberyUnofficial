@@ -1,0 +1,49 @@
+name: screenshots
+
+on: [push]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v6
+      - name: set up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      # A commit with this text in its message makes new reference images and commits them
+      - name: Update reference images
+        if: contains(github.event.head_commit.message, '[update-screenshots]')
+        run: |
+          ./gradlew :app:updateScreenshotTestDefaultDebugTestSuite
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/screenshotTest*/reference
+          git commit -m "Update reference screenshots [skip ci]" || echo "Nothing changed"
+          git push
+
+      - name: Compare screenshots with reference images
+        if: ${{ !contains(github.event.head_commit.message, '[update-screenshots]') }}
+        run: ./gradlew :app:testScreenshotTestDefaultDebugTestSuite
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-report
+          path: app/build/reports/tests/
