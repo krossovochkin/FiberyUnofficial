@@ -4,6 +4,18 @@ plugins {
     id("com.google.dagger.hilt.android")
 }
 
+// Inside the suite block project(...) is not a dependency, so they are created here
+val composeBom = dependencies.platform(libs.compose.bom)
+val screenshotProjects = listOf(
+    ":core:domain",
+    ":feature:app-list",
+    ":feature:entity-type-list",
+    ":feature:entity-list",
+    ":feature:file-list",
+    ":feature:picker-entity",
+    ":test:domain"
+).map { dependencies.project(mapOf("path" to it)) }
+
 android {
     namespace = "com.krossovochkin.fiberyunofficial"
     testBuildType = "debug"
@@ -48,21 +60,15 @@ android {
         // Reference images are in src/screenshotTestDefaultDebug/reference. They have to be made
         // on CI (see .github/workflows/screenshots.yml): rendering differs between machines.
         screenshotTests.create("screenshotTest") {
-            engineVersion = "0.0.1-alpha16"
+            engineVersion = libs.versions.screenshot.get()
             targetVariants.add("debug")
 
             dependencies {
-                implementation(platform(libs.compose.bom))
+                implementation(composeBom)
                 implementation(libs.compose.ui.tooling.preview)
                 implementation(libs.compose.ui.tooling)
-                implementation("com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16")
-                implementation(project(":core:domain"))
-                implementation(project(":feature:app-list"))
-                implementation(project(":feature:entity-type-list"))
-                implementation(project(":feature:entity-list"))
-                implementation(project(":feature:file-list"))
-                implementation(project(":feature:picker-entity"))
-                implementation(project(":test:domain"))
+                implementation(libs.screenshot.validation.api)
+                screenshotProjects.forEach { implementation(it) }
             }
         }
 

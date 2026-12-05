@@ -87,6 +87,8 @@ androidx-compose-navigation = "2.8.0-beta05"
 
 gradle-plugin-compose-compiler = "2.4.21"
 
+screenshot = "0.0.1-alpha16"
+
 [libraries]
 
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore-preferences" }
@@ -177,6 +179,7 @@ compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 
 compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+screenshot-validation-api = { group = "com.android.tools.screenshot", name = "screenshot-validation-api", version.ref = "screenshot" }
 
 compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 
