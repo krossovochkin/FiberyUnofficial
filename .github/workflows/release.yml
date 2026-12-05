@@ -26,7 +26,7 @@ jobs:
       - name: Update version
         run: ./scripts/update_version.sh ${{ github.event.inputs.version }}
       - name: Test
-        run: ./gradlew detektAll lintDebug testDebug --no-daemon
+        run: ./gradlew detektAll lintDebug testDebugUnitTest --no-daemon
       - name: Push changes
         uses: actions-js/push@master
         with:
