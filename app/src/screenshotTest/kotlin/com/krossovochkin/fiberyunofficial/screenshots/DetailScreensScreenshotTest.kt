@@ -247,7 +247,7 @@ fun CommentListScreenPreview() {
                 id = "comment-$index",
                 authorName = author,
                 text = text,
-                createDate = LocalDateTime.of(2026, 1, 10 + index, 10, 30),
+                createDate = LocalDateTime.parse("2026-01-1${index}T10:30"),
                 schema = taskSchema
             )
         )
