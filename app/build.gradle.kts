@@ -45,6 +45,27 @@ android {
     testOptions {
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
 
+        // Reference images are in src/screenshotTestDefaultDebug/reference. They have to be made
+        // on CI (see .github/workflows/screenshots.yml): rendering differs between machines.
+        screenshotTests.create("screenshotTest") {
+            engineVersion = "0.0.1-alpha16"
+            targetVariants.add("debug")
+
+            dependencies {
+                implementation(platform(libs.compose.bom))
+                implementation(libs.compose.ui.tooling.preview)
+                implementation(libs.compose.ui.tooling)
+                implementation("com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16")
+                implementation(project(":core:domain"))
+                implementation(project(":feature:app-list"))
+                implementation(project(":feature:entity-type-list"))
+                implementation(project(":feature:entity-list"))
+                implementation(project(":feature:file-list"))
+                implementation(project(":feature:picker-entity"))
+                implementation(project(":test:domain"))
+            }
+        }
+
         managedDevices {
             localDevices {
                 create("pixel2api30") {
