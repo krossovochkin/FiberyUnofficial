@@ -29,6 +29,8 @@ dependencies {
     testImplementation(libs.junit.junit)
     testImplementation(libs.truth)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockito.kotlin)
+    testImplementation(project(":test:core"))
     testImplementation(project(":test:domain"))
     testImplementation(project(":test:api"))
 }

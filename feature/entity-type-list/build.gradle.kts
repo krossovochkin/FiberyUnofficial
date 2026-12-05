@@ -5,6 +5,10 @@ plugins {
 }
 
 android {
+    testOptions {
+        // Titles are tested; colors go through android.graphics, which has no logic in unit tests
+        unitTests.isReturnDefaultValues = true
+    }
     resourcePrefix = "entity_type_list_"
     namespace = "com.krossovochkin.fiberyunofficial.entitytypelist"
 }
@@ -27,6 +31,8 @@ dependencies {
     testImplementation(libs.junit.junit)
     testImplementation(libs.truth)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockito.kotlin)
+    testImplementation(project(":test:core"))
     testImplementation(project(":test:domain"))
     testImplementation(project(":test:api"))
 }

@@ -22,4 +22,10 @@ dependencies {
 
     implementation(libs.compose.foundation)
     implementation(libs.compose.lifecycle.viewmodel)
+
+    testImplementation(libs.junit.junit)
+    testImplementation(libs.truth)
+    testImplementation(project(":test:api"))
+    testImplementation(project(":test:core"))
+    testImplementation(project(":test:domain"))
 }
