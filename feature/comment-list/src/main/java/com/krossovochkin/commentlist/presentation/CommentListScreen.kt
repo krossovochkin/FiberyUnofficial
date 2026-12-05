@@ -49,13 +49,14 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.krossovochkin.core.presentation.resources.resolveNativeColor
 import com.krossovochkin.core.presentation.resources.resolveNativeText
+import com.krossovochkin.core.presentation.ui.toolbar.ToolbarViewState
 import com.krossovochkin.core.presentation.ui.toolbar.toolbarContentColor
 import io.noties.markwon.Markwon
+import com.krossovochkin.fiberyunofficial.ui.list.ListItem
 import kotlinx.coroutines.flow.collectLatest
 
 private const val MARKDOWN_TEXT_SIZE_SP = 14f
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CommentListScreen(
     viewModel: CommentListViewModel,
@@ -63,15 +64,41 @@ fun CommentListScreen(
     onBack: () -> Unit,
 ) {
     val lazyItems = viewModel.entityItems.collectAsLazyPagingItems()
-    val toolbarViewState = viewModel.toolbarViewState
-    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val appendError = (lazyItems.loadState.append as? LoadState.Error)?.error
+    val refreshError = (lazyItems.loadState.refresh as? LoadState.Error)?.error
 
     LaunchedEffect(viewModel.error) {
         viewModel.error.collectLatest { error ->
             snackbarHostState.showSnackbar(message = error.message ?: "Unknown error")
         }
     }
+
+    LaunchedEffect(appendError, refreshError) {
+        (appendError ?: refreshError)?.let { viewModel.onError(Exception(it.message, it)) }
+    }
+
+    CommentListContent(
+        toolbarViewState = viewModel.toolbarViewState,
+        itemCount = lazyItems.itemCount,
+        itemAt = { lazyItems[it] },
+        markwon = markwon,
+        snackbarHostState = snackbarHostState,
+        onBack = onBack,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CommentListContent(
+    toolbarViewState: ToolbarViewState,
+    itemCount: Int,
+    itemAt: (Int) -> ListItem?,
+    markwon: io.noties.markwon.Markwon?,
+    snackbarHostState: SnackbarHostState,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
 
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -109,33 +136,15 @@ fun CommentListScreen(
                 .padding(paddingValues)
         ) {
             items(
-                count = lazyItems.itemCount,
+                count = itemCount,
             ) { index ->
-                val item = lazyItems[index]
+                val item = itemAt(index)
                 if (item is CommentListItem) {
                     CommentListItemRow(
                         item = item,
                         markwon = markwon
                     )
                     HorizontalDivider()
-                }
-            }
-
-            lazyItems.apply {
-                when (loadState.append) {
-                    is LoadState.Error -> {
-                        val error = (loadState.append as LoadState.Error).error
-                        viewModel.onError(Exception(error.message, error))
-                    }
-                    else -> {}
-                }
-
-                when (loadState.refresh) {
-                    is LoadState.Error -> {
-                        val error = (loadState.refresh as LoadState.Error).error
-                        viewModel.onError(Exception(error.message, error))
-                    }
-                    else -> {}
                 }
             }
         }

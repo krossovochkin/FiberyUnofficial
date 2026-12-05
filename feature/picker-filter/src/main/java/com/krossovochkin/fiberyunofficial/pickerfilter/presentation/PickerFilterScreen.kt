@@ -75,6 +75,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.krossovochkin.core.presentation.resources.resolveNativeColor
 import com.krossovochkin.core.presentation.resources.resolveNativeText
+import com.krossovochkin.core.presentation.ui.toolbar.ToolbarViewState
 import com.krossovochkin.core.presentation.ui.toolbar.toolbarContentColor
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityFilterData
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityTypeSchema
@@ -87,7 +88,6 @@ import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterMergeType
 private val ContentMaxWidth = 640.dp
 private val WideLayoutThreshold = 600.dp
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PickerFilterScreen(
     viewModel: PickerFilterViewModel,
@@ -95,18 +95,46 @@ fun PickerFilterScreen(
     onFilterApply: (FiberyEntityTypeSchema, FiberyEntityFilterData) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val toolbarState = viewModel.toolbarViewState
+
+    PickerFilterContent(
+        toolbarViewState = viewModel.toolbarViewState,
+        uiState = uiState,
+        onBack = onBack,
+        onMergeTypeSelected = { viewModel.onMergeTypeSelected(it) },
+        onFieldSelected = { position, field -> viewModel.onFieldSelected(position, field) },
+        onConditionSelected = { position, condition -> viewModel.onConditionSelected(position, condition) },
+        onValueSelected = { position, value -> viewModel.onSingleSelectValueSelected(position, value) },
+        onDeleteClicked = { viewModel.onDeleteClicked(it) },
+        onAddFilterClicked = { viewModel.onAddFilterClicked() },
+        onApply = { viewModel.applyFilter(onFilterApply) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PickerFilterContent(
+    toolbarViewState: ToolbarViewState,
+    uiState: PickerFilterUiState,
+    onBack: () -> Unit,
+    onMergeTypeSelected: (FilterMergeType) -> Unit,
+    onFieldSelected: (Int, FiberyFieldSchema?) -> Unit,
+    onConditionSelected: (Int, FilterCondition?) -> Unit,
+    onValueSelected: (Int, FieldData.EnumItemData?) -> Unit,
+    onDeleteClicked: (Int) -> Unit,
+    onAddFilterClicked: () -> Unit,
+    onApply: () -> Unit,
+) {
     val context = LocalContext.current
 
     Scaffold(
         topBar = {
             val toolbarContainerColor =
-                Color(context.resolveNativeColor(toolbarState.bgColor))
+                Color(context.resolveNativeColor(toolbarViewState.bgColor))
             val toolbarContentColor = toolbarContainerColor.toolbarContentColor()
             TopAppBar(
                 title = {
                     Text(
-                        text = context.resolveNativeText(toolbarState.title).toString()
+                        text = context.resolveNativeText(toolbarViewState.title).toString()
                     )
                 },
                 navigationIcon = {
@@ -170,7 +198,7 @@ fun PickerFilterScreen(
                         is FilterMergeTypeItem -> {
                             MergeTypeCard(
                                 item = item,
-                                onMergeTypeSelected = { viewModel.onMergeTypeSelected(it) },
+                                onMergeTypeSelected = onMergeTypeSelected,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .widthIn(max = ContentMaxWidth)
@@ -180,10 +208,10 @@ fun PickerFilterScreen(
                         is SingleSelectFilterItem -> {
                             FilterCard(
                                 item = item,
-                                onFieldSelected = { viewModel.onFieldSelected(dataPosition, it) },
-                                onConditionSelected = { viewModel.onConditionSelected(dataPosition, it) },
-                                onValueSelected = { viewModel.onSingleSelectValueSelected(dataPosition, it) },
-                                onDeleteClicked = { viewModel.onDeleteClicked(dataPosition) },
+                                onFieldSelected = { onFieldSelected(dataPosition, it) },
+                                onConditionSelected = { onConditionSelected(dataPosition, it) },
+                                onValueSelected = { onValueSelected(dataPosition, it) },
+                                onDeleteClicked = { onDeleteClicked(dataPosition) },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .widthIn(max = ContentMaxWidth)
@@ -193,7 +221,7 @@ fun PickerFilterScreen(
                         is EmptyFilterItem -> {
                             EmptyFilterCard(
                                 item = item,
-                                onFieldSelected = { viewModel.onFieldSelected(dataPosition, it) },
+                                onFieldSelected = { onFieldSelected(dataPosition, it) },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .widthIn(max = ContentMaxWidth)
@@ -203,7 +231,7 @@ fun PickerFilterScreen(
                         is AddFilterItem -> {
                             if (!hasEmptySlot) {
                                 AddFilterButton(
-                                    onClick = { viewModel.onAddFilterClicked() },
+                                    onClick = onAddFilterClicked,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .widthIn(max = ContentMaxWidth)
@@ -244,7 +272,7 @@ fun PickerFilterScreen(
                     Button(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = uiState.isApplyEnabled,
-                        onClick = { viewModel.applyFilter(onFilterApply) }
+                        onClick = onApply
                     ) {
                         val count = uiState.validFilterCount
                         Text(
