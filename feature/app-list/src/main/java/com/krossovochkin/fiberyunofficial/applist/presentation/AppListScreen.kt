@@ -64,6 +64,24 @@ fun AppListScreen(
         }
     }
 
+    AppListContent(
+        title = context.resolveNativeText(toolbarViewState.title).toString(),
+        apps = appItems.filterIsInstance<AppListItem>(),
+        isLoading = isLoading,
+        snackbarHostState = snackbarHostState,
+        onAppSelected = onAppSelected,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppListContent(
+    title: String,
+    apps: List<AppListItem>,
+    isLoading: Boolean,
+    snackbarHostState: SnackbarHostState,
+    onAppSelected: (com.krossovochkin.fiberyunofficial.domain.FiberyAppData) -> Unit,
+) {
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
@@ -71,9 +89,7 @@ fun AppListScreen(
             val toolbarContentColor = toolbarContainerColor.toolbarContentColor()
             TopAppBar(
                 title = {
-                    Text(
-                        text = context.resolveNativeText(toolbarViewState.title).toString()
-                    )
+                    Text(text = title)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = toolbarContainerColor,
@@ -89,7 +105,7 @@ fun AppListScreen(
         ) {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(
-                    items = appItems.filterIsInstance<AppListItem>(),
+                    items = apps,
                     key = { it.appData.name }
                 ) { item ->
                     AppListItemRow(

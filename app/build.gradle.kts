@@ -12,6 +12,7 @@ val screenshotProjects = listOf(
     ":feature:entity-type-list",
     ":feature:entity-list",
     ":feature:file-list",
+    ":feature:login",
     ":feature:picker-entity",
     ":test:domain"
 ).map { dependencies.project(mapOf("path" to it)) }
@@ -65,6 +66,7 @@ android {
 
             dependencies {
                 implementation(composeBom)
+                implementation(libs.compose.material3)
                 implementation(libs.compose.ui.tooling.preview)
                 implementation(libs.compose.ui.tooling)
                 implementation(libs.screenshot.validation.api)

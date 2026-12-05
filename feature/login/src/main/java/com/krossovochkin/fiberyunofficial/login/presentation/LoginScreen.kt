@@ -48,6 +48,23 @@ fun LoginScreen(
     var account by remember { mutableStateOf("") }
     var token by remember { mutableStateOf("") }
 
+    LoginContent(
+        account = account,
+        token = token,
+        onAccountChange = { account = it },
+        onTokenChange = { token = it },
+        onLogin = { viewModel.login(account, token, onLoginSuccess) },
+    )
+}
+
+@Composable
+fun LoginContent(
+    account: String,
+    token: String,
+    onAccountChange: (String) -> Unit,
+    onTokenChange: (String) -> Unit,
+    onLogin: () -> Unit,
+) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -58,7 +75,7 @@ fun LoginScreen(
         ) {
             OutlinedTextField(
                 value = account,
-                onValueChange = { account = it },
+                onValueChange = onAccountChange,
                 label = { Text(stringResource(R.string.login_account_hint)) },
                 modifier = Modifier.fillMaxWidth(),
                 maxLines = 1,
@@ -71,7 +88,7 @@ fun LoginScreen(
 
             OutlinedTextField(
                 value = token,
-                onValueChange = { token = it },
+                onValueChange = onTokenChange,
                 label = { Text(stringResource(R.string.login_token_hint)) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -85,14 +102,14 @@ fun LoginScreen(
                 keyboardActions = KeyboardActions(
                     onDone = {
                         if (account.isNotEmpty() && token.isNotEmpty()) {
-                            viewModel.login(account, token, onLoginSuccess)
+                            onLogin()
                         }
                     }
                 )
             )
 
             Button(
-                onClick = { viewModel.login(account, token, onLoginSuccess) },
+                onClick = onLogin,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 16.dp),
