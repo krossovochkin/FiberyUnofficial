@@ -73,6 +73,26 @@ fun EntityTypeListScreen(
         }
     }
 
+    EntityTypeListContent(
+        title = context.resolveNativeText(toolbarViewState.title).toString(),
+        entityTypes = entityTypeItems.filterIsInstance<EntityTypeListItem>(),
+        isLoading = isLoading,
+        snackbarHostState = snackbarHostState,
+        onBack = onBack,
+        onEntityTypeSelected = onEntityTypeSelected,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EntityTypeListContent(
+    title: String,
+    entityTypes: List<EntityTypeListItem>,
+    isLoading: Boolean,
+    snackbarHostState: SnackbarHostState,
+    onBack: () -> Unit,
+    onEntityTypeSelected: (com.krossovochkin.fiberyunofficial.domain.FiberyEntityTypeSchema) -> Unit,
+) {
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
@@ -80,9 +100,7 @@ fun EntityTypeListScreen(
             val toolbarContentColor = toolbarContainerColor.toolbarContentColor()
             TopAppBar(
                 title = {
-                    Text(
-                        text = context.resolveNativeText(toolbarViewState.title).toString()
-                    )
+                    Text(text = title)
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -107,7 +125,7 @@ fun EntityTypeListScreen(
         ) {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(
-                    items = entityTypeItems.filterIsInstance<EntityTypeListItem>(),
+                    items = entityTypes,
                     key = { it.entityTypeData.name }
                 ) { item ->
                     EntityTypeListItemRow(
