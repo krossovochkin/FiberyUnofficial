@@ -14,6 +14,16 @@ val screenshotProjects = listOf(
     ":feature:file-list",
     ":feature:login",
     ":feature:picker-entity",
+    ":feature:comment-list",
+    ":feature:entity-create",
+    ":feature:entity-details",
+    ":feature:picker-filter",
+    ":feature:picker-multi-select",
+    ":feature:picker-single-select",
+    ":feature:picker-sort",
+    ":core:presentation:resources",
+    ":core:presentation:ui:list",
+    ":core:presentation:ui:toolbar",
     ":test:domain"
 ).map { dependencies.project(mapOf("path" to it)) }
 
@@ -67,6 +77,7 @@ android {
             dependencies {
                 implementation(composeBom)
                 implementation(libs.compose.material3)
+                implementation(libs.io.noties.markwon.core)
                 implementation(libs.compose.ui.tooling.preview)
                 implementation(libs.compose.ui.tooling)
                 implementation(libs.screenshot.validation.api)

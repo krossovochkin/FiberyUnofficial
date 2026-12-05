@@ -62,18 +62,19 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import com.krossovochkin.core.presentation.ui.toolbar.ToolbarAction
+import com.krossovochkin.core.presentation.ui.toolbar.ToolbarViewState
 import com.krossovochkin.core.presentation.ui.toolbar.toolbarContentColor
 import com.krossovochkin.core.presentation.resources.resolveNativeColor
 import com.krossovochkin.core.presentation.resources.resolveNativeText
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityData
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityTypeSchema
 import com.krossovochkin.fiberyunofficial.domain.ParentEntityData
+import com.krossovochkin.fiberyunofficial.ui.list.ListItem
 import io.noties.markwon.Markwon
 import kotlinx.coroutines.flow.collectLatest
 
 private const val MARKDOWN_TEXT_SIZE_SP = 16f
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntityDetailsScreen(
     viewModel: EntityDetailsViewModel,
@@ -90,9 +91,6 @@ fun EntityDetailsScreen(
 ) {
     val items by viewModel.items.collectAsState(emptyList())
     val isLoading by viewModel.progress.collectAsState(false)
-    val toolbarState = viewModel.toolbarViewState
-    val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel.error) {
@@ -109,16 +107,57 @@ fun EntityDetailsScreen(
         }
     }
 
+    EntityDetailsContent(
+        toolbarViewState = viewModel.toolbarViewState,
+        entityData = viewModel.entityData,
+        items = items,
+        isLoading = isLoading,
+        markwon = markwon,
+        snackbarHostState = snackbarHostState,
+        onBack = onBack,
+        onDelete = { viewModel.deleteEntity() },
+        onEntitySelected = onEntitySelected,
+        onEntityFieldEdit = onEntityFieldEdit,
+        onEntityTypeSelected = onEntityTypeSelected,
+        onSingleSelectFieldEdit = onSingleSelectFieldEdit,
+        onMultiSelectFieldEdit = onMultiSelectFieldEdit,
+        onEntityFieldClear = onEntityFieldClear,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EntityDetailsContent(
+    toolbarViewState: ToolbarViewState,
+    entityData: FiberyEntityData,
+    items: List<ListItem>,
+    isLoading: Boolean,
+    markwon: Markwon,
+    snackbarHostState: SnackbarHostState,
+    onBack: () -> Unit,
+    onDelete: () -> Unit,
+    onEntitySelected: (FiberyEntityData) -> Unit,
+    onEntityFieldEdit: (ParentEntityData, FiberyEntityData?) -> Unit,
+    onEntityTypeSelected: (FiberyEntityTypeSchema, ParentEntityData) -> Unit,
+    onSingleSelectFieldEdit:
+    (ParentEntityData, com.krossovochkin.fiberyunofficial.domain.FieldData.SingleSelectFieldData) -> Unit,
+    onMultiSelectFieldEdit:
+    (ParentEntityData, com.krossovochkin.fiberyunofficial.domain.FieldData.MultiSelectFieldData) -> Unit,
+    onEntityFieldClear: (ParentEntityData) -> Unit,
+) {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             val toolbarContainerColor =
-                Color(context.resolveNativeColor(toolbarState.bgColor))
+                Color(context.resolveNativeColor(toolbarViewState.bgColor))
             val toolbarContentColor = toolbarContainerColor.toolbarContentColor()
             TopAppBar(
                 title = {
                     Text(
-                        text = context.resolveNativeText(toolbarState.title).toString()
+                        text = context.resolveNativeText(toolbarViewState.title).toString()
                     )
                 },
                 navigationIcon = {
@@ -130,10 +169,10 @@ fun EntityDetailsScreen(
                     }
                 },
                 actions = {
-                    toolbarState.actions.forEach { action ->
+                    toolbarViewState.actions.forEach { action ->
                         when (action) {
                             ToolbarAction.DELETE -> {
-                                IconButton(onClick = { viewModel.deleteEntity() }) {
+                                IconButton(onClick = onDelete) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
                                         contentDescription = "Delete"
@@ -202,7 +241,7 @@ fun EntityDetailsScreen(
                                 .fillMaxWidth()
                                 .clickable {
                                     onSingleSelectFieldEdit(
-                                        ParentEntityData(item.fieldSchema, viewModel.entityData),
+                                        ParentEntityData(item.fieldSchema, entityData),
                                         item.singleSelectData
                                     )
                                 }
@@ -215,7 +254,7 @@ fun EntityDetailsScreen(
                                 .fillMaxWidth()
                                 .clickable {
                                     onMultiSelectFieldEdit(
-                                        ParentEntityData(item.fieldSchema, viewModel.entityData),
+                                        ParentEntityData(item.fieldSchema, entityData),
                                         item.multiSelectData
                                     )
                                 }
@@ -227,7 +266,7 @@ fun EntityDetailsScreen(
                                 .clickable {
                                     item.entityData?.let(onEntitySelected)
                                         ?: onEntityFieldEdit(
-                                            ParentEntityData(item.fieldSchema, viewModel.entityData),
+                                            ParentEntityData(item.fieldSchema, entityData),
                                             null
                                         )
                                 }
@@ -243,7 +282,7 @@ fun EntityDetailsScreen(
                                 IconButton(
                                     onClick = {
                                         onEntityFieldClear(
-                                            ParentEntityData(item.fieldSchema, viewModel.entityData)
+                                            ParentEntityData(item.fieldSchema, entityData)
                                         )
                                     }
                                 ) {
@@ -262,7 +301,7 @@ fun EntityDetailsScreen(
                                 .clickable {
                                     onEntityTypeSelected(
                                         item.entityTypeSchema,
-                                        ParentEntityData(item.fieldSchema, viewModel.entityData)
+                                        ParentEntityData(item.fieldSchema, entityData)
                                     )
                                 }
                                 .padding(16.dp)
