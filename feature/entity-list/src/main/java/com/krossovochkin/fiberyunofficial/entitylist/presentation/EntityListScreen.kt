@@ -53,21 +53,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
-import com.krossovochkin.core.presentation.resources.NativeColor
 import com.krossovochkin.core.presentation.resources.resolveNativeColor
 import com.krossovochkin.core.presentation.resources.resolveNativeText
 import com.krossovochkin.fiberyunofficial.entitylist.R
 import com.krossovochkin.core.presentation.ui.toolbar.ToolbarAction
-import com.krossovochkin.core.presentation.ui.toolbar.ToolbarViewState
 import com.krossovochkin.core.presentation.ui.toolbar.toolbarContentColor
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityData
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityTypeSchema
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityFilterData
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntitySortData
 import com.krossovochkin.fiberyunofficial.domain.ParentEntityData
-import com.krossovochkin.fiberyunofficial.ui.list.ListItem
 import kotlinx.coroutines.flow.collectLatest
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntityListScreen(
     viewModel: EntityListViewModel,
@@ -78,55 +76,15 @@ fun EntityListScreen(
     onCreateEntity: (FiberyEntityTypeSchema, ParentEntityData?) -> Unit,
 ) {
     val lazyItems = viewModel.entityItems.collectAsLazyPagingItems()
+    val toolbarViewState = viewModel.toolbarViewState
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-    val appendError = (lazyItems.loadState.append as? LoadState.Error)?.error
-    val refreshError = (lazyItems.loadState.refresh as? LoadState.Error)?.error
 
     LaunchedEffect(viewModel.error) {
         viewModel.error.collectLatest { error ->
             snackbarHostState.showSnackbar(message = error.message ?: "Unknown error")
         }
     }
-
-    LaunchedEffect(appendError, refreshError) {
-        (appendError ?: refreshError)?.let { viewModel.onError(Exception(it.message, it)) }
-    }
-
-    EntityListContent(
-        toolbarViewState = viewModel.toolbarViewState,
-        fabColor = viewModel.getCreateFabViewState().bgColor,
-        itemCount = lazyItems.itemCount,
-        itemAt = { lazyItems[it] },
-        isRefreshing = lazyItems.loadState.refresh is LoadState.Loading,
-        isAppending = lazyItems.loadState.append is LoadState.Loading,
-        snackbarHostState = snackbarHostState,
-        onBack = onBack,
-        onFilter = { onFilterEdit(viewModel.getEntityType(), viewModel.getFilter()) },
-        onSort = { onSortEdit(viewModel.getEntityType(), viewModel.getSort()) },
-        onCreate = { onCreateEntity(viewModel.getEntityType(), viewModel.getParentEntityData()) },
-        onEntitySelected = onEntitySelected,
-        onRemoveRelation = { viewModel.removeRelation(it) },
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun EntityListContent(
-    toolbarViewState: ToolbarViewState,
-    fabColor: NativeColor,
-    itemCount: Int,
-    itemAt: (Int) -> ListItem?,
-    isRefreshing: Boolean,
-    isAppending: Boolean,
-    snackbarHostState: SnackbarHostState,
-    onBack: () -> Unit,
-    onFilter: () -> Unit,
-    onSort: () -> Unit,
-    onCreate: () -> Unit,
-    onEntitySelected: (FiberyEntityData) -> Unit,
-    onRemoveRelation: (EntityListItem) -> Unit,
-) {
-    val context = LocalContext.current
 
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -152,7 +110,9 @@ fun EntityListContent(
                     toolbarViewState.actions.forEach { action ->
                         when (action) {
                             ToolbarAction.FILTER -> {
-                                IconButton(onClick = onFilter) {
+                                IconButton(onClick = {
+                                    onFilterEdit(viewModel.getEntityType(), viewModel.getFilter())
+                                }) {
                                     Icon(
                                         painter = painterResource(
                                             id = R.drawable.entity_list_ic_filter_list_white_24dp
@@ -162,7 +122,9 @@ fun EntityListContent(
                                 }
                             }
                             ToolbarAction.SORT -> {
-                                IconButton(onClick = onSort) {
+                                IconButton(onClick = {
+                                    onSortEdit(viewModel.getEntityType(), viewModel.getSort())
+                                }) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.entity_list_ic_sort_white_24dp),
                                         contentDescription = stringResource(id = R.string.entity_list_action_sort)
@@ -183,8 +145,8 @@ fun EntityListContent(
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = onCreate,
-                containerColor = Color(context.resolveNativeColor(fabColor)),
+                onClick = { onCreateEntity(viewModel.getEntityType(), viewModel.getParentEntityData()) },
+                containerColor = Color(context.resolveNativeColor(viewModel.getCreateFabViewState().bgColor)),
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Icon(
@@ -201,38 +163,55 @@ fun EntityListContent(
         ) {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(
-                    count = itemCount,
+                    count = lazyItems.itemCount,
                     key = { index ->
-                        val item = itemAt(index)
+                        val item = lazyItems[index]
                         if (item is EntityListItem) item.entityData.id else index
                     }
                 ) { index ->
-                    val item = itemAt(index)
+                    val item = lazyItems[index]
                     if (item is EntityListItem) {
                         EntityListItemRow(
                             item = item,
                             onClick = { onEntitySelected(item.entityData) },
-                            onRemoveRelation = { onRemoveRelation(item) }
+                            onRemoveRelation = { viewModel.removeRelation(item) }
                         )
                         HorizontalDivider()
                     }
                 }
 
-                if (isAppending) {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator()
+                lazyItems.apply {
+                    when (loadState.append) {
+                        is LoadState.Error -> {
+                            val error = (loadState.append as LoadState.Error).error
+                            viewModel.onError(Exception(error.message, error))
                         }
+                        is LoadState.Loading -> {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator()
+                                }
+                            }
+                        }
+                        is LoadState.NotLoading -> {}
+                    }
+
+                    when (loadState.refresh) {
+                        is LoadState.Error -> {
+                            val error = (loadState.refresh as LoadState.Error).error
+                            viewModel.onError(Exception(error.message, error))
+                        }
+                        else -> {}
                     }
                 }
             }
 
-            if (isRefreshing) {
+            if (lazyItems.loadState.refresh is LoadState.Loading) {
                 CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center)
                 )

@@ -48,8 +48,6 @@ import com.krossovochkin.fiberyunofficial.entitydetails.presentation.FieldRelati
 import com.krossovochkin.fiberyunofficial.entitydetails.presentation.FieldSingleSelectItem
 import com.krossovochkin.fiberyunofficial.entitydetails.presentation.FieldTextItem
 import com.krossovochkin.fiberyunofficial.entitydetails.presentation.FieldUrlItem
-import com.krossovochkin.fiberyunofficial.entitylist.presentation.EntityListContent
-import com.krossovochkin.fiberyunofficial.entitylist.presentation.EntityListItem
 import com.krossovochkin.fiberyunofficial.entitypicker.presentation.EntityPickerContent
 import com.krossovochkin.fiberyunofficial.entitypicker.presentation.EntityPickerItem
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterCondition
@@ -85,7 +83,6 @@ private val greenToolbar = ToolbarViewState(
     bgColor = NativeColor.Simple(0xFF4CAF50.toInt()),
     hasBackButton = true,
 )
-private val greenFab = NativeColor.Simple(0xFF2E7D32.toInt())
 
 private val states = listOf("Open", "In progress", "Done").mapIndexed { index, title ->
     FieldData.EnumItemData(id = "state-$index", title = title)
@@ -96,57 +93,6 @@ private val taskEntities: List<FiberyEntityData> = listOf(
     "Fix the login screen",
     "Update dependencies",
 ).mapIndexed { index, title -> entityData(taskSchema, id = "task-$index", title = title) }
-
-@PreviewTest
-@Preview(name = "light", showBackground = true)
-@Preview(name = "dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-fun EntityListScreenWithItemsPreview() {
-    val items = taskEntities.mapIndexed { index, entity ->
-        EntityListItem(entityData = entity, title = entity.title, isRemoveAvailable = index == 1)
-    }
-    FiberyTheme {
-        EntityListContent(
-            toolbarViewState = greenToolbar.copy(actions = listOf(ToolbarAction.FILTER, ToolbarAction.SORT)),
-            fabColor = greenFab,
-            itemCount = items.size,
-            itemAt = { items[it] },
-            isRefreshing = false,
-            isAppending = false,
-            snackbarHostState = remember { SnackbarHostState() },
-            onBack = {},
-            onFilter = {},
-            onSort = {},
-            onCreate = {},
-            onEntitySelected = {},
-            onRemoveRelation = {}
-        )
-    }
-}
-
-@PreviewTest
-@Preview(name = "light", showBackground = true)
-@Preview(name = "dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-fun EntityListScreenLoadingPreview() {
-    FiberyTheme {
-        EntityListContent(
-            toolbarViewState = greenToolbar,
-            fabColor = greenFab,
-            itemCount = 0,
-            itemAt = { null },
-            isRefreshing = true,
-            isAppending = false,
-            snackbarHostState = remember { SnackbarHostState() },
-            onBack = {},
-            onFilter = {},
-            onSort = {},
-            onCreate = {},
-            onEntitySelected = {},
-            onRemoveRelation = {}
-        )
-    }
-}
 
 @PreviewTest
 @Preview(name = "light", showBackground = true)
