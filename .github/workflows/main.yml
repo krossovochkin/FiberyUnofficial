@@ -1,6 +1,6 @@
 name: pipeline
 
-on: [push, workflow_dispatch]
+on: [push]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -45,3 +45,11 @@ jobs:
           ./gradlew :app:pixel2api30DebugAndroidTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
           -Pandroid.testInstrumentationRunnerArguments.FIBERY_API_TOKEN="$FIBERY_API_TOKEN"
+      - name: Upload instrumented test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: androidTest-report
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
