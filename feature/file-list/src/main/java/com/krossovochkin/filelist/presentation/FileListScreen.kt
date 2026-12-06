@@ -39,6 +39,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,8 +64,6 @@ fun FileListScreen(
 ) {
     val lazyItems = viewModel.entityItems.collectAsLazyPagingItems()
     val snackbarHostState = remember { SnackbarHostState() }
-    val appendError = (lazyItems.loadState.append as? LoadState.Error)?.error
-    val refreshError = (lazyItems.loadState.refresh as? LoadState.Error)?.error
 
     LaunchedEffect(viewModel.error) {
         viewModel.error.collectLatest { error ->
@@ -80,16 +79,19 @@ fun FileListScreen(
         }
     }
 
-    LaunchedEffect(appendError, refreshError) {
-        (appendError ?: refreshError)?.let { viewModel.onError(Exception(it.message, it)) }
+    LaunchedEffect(lazyItems) {
+        snapshotFlow { lazyItems.loadState }.collect { states ->
+            val error = (states.append as? LoadState.Error) ?: (states.refresh as? LoadState.Error)
+            error?.let { viewModel.onError(Exception(it.error.message, it.error)) }
+        }
     }
 
     FileListContent(
         toolbarViewState = viewModel.toolbarViewState,
-        itemCount = lazyItems.itemCount,
+        itemCount = { lazyItems.itemCount },
         itemAt = { lazyItems[it] },
-        isRefreshing = lazyItems.loadState.refresh is LoadState.Loading,
-        isAppending = lazyItems.loadState.append is LoadState.Loading,
+        isRefreshing = { lazyItems.loadState.refresh is LoadState.Loading },
+        isAppending = { lazyItems.loadState.append is LoadState.Loading },
         snackbarHostState = snackbarHostState,
         onBack = { viewModel.onBackPressed() },
         onDownload = { viewModel.downloadFile(it.fileData) },
@@ -100,10 +102,10 @@ fun FileListScreen(
 @Composable
 fun FileListContent(
     toolbarViewState: ToolbarViewState,
-    itemCount: Int,
+    itemCount: () -> Int,
     itemAt: (Int) -> ListItem?,
-    isRefreshing: Boolean,
-    isAppending: Boolean,
+    isRefreshing: () -> Boolean,
+    isAppending: () -> Boolean,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onDownload: (FileListItem) -> Unit,
@@ -146,7 +148,7 @@ fun FileListContent(
         ) {
             LazyColumn(modifier = Modifier.weight(1f)) {
                 items(
-                    count = itemCount,
+                    count = itemCount(),
                     key = { index ->
                         val item = itemAt(index)
                         if (item is FileListItem) item.fileData.id else index
@@ -162,7 +164,7 @@ fun FileListContent(
                     }
                 }
 
-                if (isAppending) {
+                if (isAppending()) {
                     item {
                         CircularProgressIndicator(
                             modifier = Modifier
@@ -173,7 +175,7 @@ fun FileListContent(
                 }
             }
 
-            if (isRefreshing) {
+            if (isRefreshing()) {
                 CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 )

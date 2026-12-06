@@ -51,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -84,8 +85,6 @@ fun EntityPickerScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var isSearchExpanded by remember { mutableStateOf(true) }
     val focusRequester = remember { FocusRequester() }
-    val appendError = (lazyItems.loadState.append as? LoadState.Error)?.error
-    val refreshError = (lazyItems.loadState.refresh as? LoadState.Error)?.error
 
     LaunchedEffect(isSearchExpanded) {
         if (isSearchExpanded) {
@@ -99,8 +98,11 @@ fun EntityPickerScreen(
         }
     }
 
-    LaunchedEffect(appendError, refreshError) {
-        (appendError ?: refreshError)?.let { viewModel.onError(Exception(it.message, it)) }
+    LaunchedEffect(lazyItems) {
+        snapshotFlow { lazyItems.loadState }.collect { states ->
+            val error = (states.append as? LoadState.Error) ?: (states.refresh as? LoadState.Error)
+            error?.let { viewModel.onError(Exception(it.error.message, it.error)) }
+        }
     }
 
     EntityPickerContent(
@@ -108,10 +110,10 @@ fun EntityPickerScreen(
         searchQuery = searchQuery,
         isSearchExpanded = isSearchExpanded,
         focusRequester = focusRequester,
-        itemCount = lazyItems.itemCount,
+        itemCount = { lazyItems.itemCount },
         itemAt = { lazyItems[it] },
-        isRefreshing = lazyItems.loadState.refresh is LoadState.Loading,
-        isAppending = lazyItems.loadState.append is LoadState.Loading,
+        isRefreshing = { lazyItems.loadState.refresh is LoadState.Loading },
+        isAppending = { lazyItems.loadState.append is LoadState.Loading },
         snackbarHostState = snackbarHostState,
         onBack = onBack,
         onSearchQueryChange = { viewModel.onSearchQueryChanged(it) },
@@ -128,10 +130,10 @@ fun EntityPickerContent(
     searchQuery: String,
     isSearchExpanded: Boolean,
     focusRequester: FocusRequester,
-    itemCount: Int,
+    itemCount: () -> Int,
     itemAt: (Int) -> ListItem?,
-    isRefreshing: Boolean,
-    isAppending: Boolean,
+    isRefreshing: () -> Boolean,
+    isAppending: () -> Boolean,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
@@ -274,7 +276,7 @@ fun EntityPickerContent(
                     }
 
                     items(
-                        count = itemCount,
+                        count = itemCount(),
                         key = { index ->
                             val item = itemAt(index)
                             if (item is EntityPickerItem) item.entityData.id else index
@@ -289,7 +291,7 @@ fun EntityPickerContent(
                         }
                     }
 
-                    if (isAppending) {
+                    if (isAppending()) {
                         item {
                             Box(
                                 modifier = Modifier
@@ -304,7 +306,7 @@ fun EntityPickerContent(
                 }
             }
 
-            if (isRefreshing && itemCount == 0) {
+            if (isRefreshing() && itemCount() == 0) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center

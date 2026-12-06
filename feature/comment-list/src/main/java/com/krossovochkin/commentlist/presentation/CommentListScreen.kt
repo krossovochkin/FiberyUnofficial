@@ -39,6 +39,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -65,8 +66,6 @@ fun CommentListScreen(
 ) {
     val lazyItems = viewModel.entityItems.collectAsLazyPagingItems()
     val snackbarHostState = remember { SnackbarHostState() }
-    val appendError = (lazyItems.loadState.append as? LoadState.Error)?.error
-    val refreshError = (lazyItems.loadState.refresh as? LoadState.Error)?.error
 
     LaunchedEffect(viewModel.error) {
         viewModel.error.collectLatest { error ->
@@ -74,13 +73,16 @@ fun CommentListScreen(
         }
     }
 
-    LaunchedEffect(appendError, refreshError) {
-        (appendError ?: refreshError)?.let { viewModel.onError(Exception(it.message, it)) }
+    LaunchedEffect(lazyItems) {
+        snapshotFlow { lazyItems.loadState }.collect { states ->
+            val error = (states.append as? LoadState.Error) ?: (states.refresh as? LoadState.Error)
+            error?.let { viewModel.onError(Exception(it.error.message, it.error)) }
+        }
     }
 
     CommentListContent(
         toolbarViewState = viewModel.toolbarViewState,
-        itemCount = lazyItems.itemCount,
+        itemCount = { lazyItems.itemCount },
         itemAt = { lazyItems[it] },
         markwon = markwon,
         snackbarHostState = snackbarHostState,
@@ -92,7 +94,7 @@ fun CommentListScreen(
 @Composable
 fun CommentListContent(
     toolbarViewState: ToolbarViewState,
-    itemCount: Int,
+    itemCount: () -> Int,
     itemAt: (Int) -> ListItem?,
     markwon: io.noties.markwon.Markwon?,
     snackbarHostState: SnackbarHostState,
@@ -136,7 +138,7 @@ fun CommentListContent(
                 .padding(paddingValues)
         ) {
             items(
-                count = itemCount,
+                count = itemCount(),
             ) { index ->
                 val item = itemAt(index)
                 if (item is CommentListItem) {
