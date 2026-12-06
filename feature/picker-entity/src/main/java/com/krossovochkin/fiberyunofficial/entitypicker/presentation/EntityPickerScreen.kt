@@ -51,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -64,13 +65,14 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.krossovochkin.core.presentation.resources.resolveNativeColor
 import com.krossovochkin.core.presentation.resources.resolveNativeText
+import com.krossovochkin.core.presentation.ui.toolbar.ToolbarViewState
 import com.krossovochkin.core.presentation.ui.toolbar.toolbarContentColor
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityData
 import com.krossovochkin.fiberyunofficial.domain.ParentEntityData
 import com.krossovochkin.fiberyunofficial.entitypicker.R
+import com.krossovochkin.fiberyunofficial.ui.list.ListItem
 import kotlinx.coroutines.flow.collectLatest
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntityPickerScreen(
     viewModel: EntityPickerViewModel,
@@ -80,7 +82,6 @@ fun EntityPickerScreen(
     val lazyItems = viewModel.entityItems.collectAsLazyPagingItems()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val toolbarState by viewModel.toolbarViewState.collectAsState(null)
-    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var isSearchExpanded by remember { mutableStateOf(true) }
     val focusRequester = remember { FocusRequester() }
@@ -97,10 +98,55 @@ fun EntityPickerScreen(
         }
     }
 
+    LaunchedEffect(lazyItems) {
+        snapshotFlow { lazyItems.loadState }.collect { states ->
+            val error = (states.append as? LoadState.Error) ?: (states.refresh as? LoadState.Error)
+            error?.let { viewModel.onError(Exception(it.error.message, it.error)) }
+        }
+    }
+
+    EntityPickerContent(
+        toolbarViewState = toolbarState,
+        searchQuery = searchQuery,
+        isSearchExpanded = isSearchExpanded,
+        focusRequester = focusRequester,
+        itemCount = { lazyItems.itemCount },
+        itemAt = { lazyItems[it] },
+        isRefreshing = { lazyItems.loadState.refresh is LoadState.Loading },
+        isAppending = { lazyItems.loadState.append is LoadState.Loading },
+        snackbarHostState = snackbarHostState,
+        onBack = onBack,
+        onSearchQueryChange = { viewModel.onSearchQueryChanged(it) },
+        onSearchExpandedChange = { isSearchExpanded = it },
+        onCreateEntity = { viewModel.createEntity(onEntityPicked) },
+        onEntityPicked = { onEntityPicked(viewModel.getParentEntityData(), it) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EntityPickerContent(
+    toolbarViewState: ToolbarViewState?,
+    searchQuery: String,
+    isSearchExpanded: Boolean,
+    focusRequester: FocusRequester,
+    itemCount: () -> Int,
+    itemAt: (Int) -> ListItem?,
+    isRefreshing: () -> Boolean,
+    isAppending: () -> Boolean,
+    snackbarHostState: SnackbarHostState,
+    onBack: () -> Unit,
+    onSearchQueryChange: (String) -> Unit,
+    onSearchExpandedChange: (Boolean) -> Unit,
+    onCreateEntity: () -> Unit,
+    onEntityPicked: (FiberyEntityData) -> Unit,
+) {
+    val context = LocalContext.current
+
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            toolbarState?.let { state ->
+            toolbarViewState?.let { state ->
                 val toolbarContainerColor =
                     Color(context.resolveNativeColor(state.bgColor))
                 val toolbarContentColor = toolbarContainerColor.toolbarContentColor()
@@ -109,7 +155,7 @@ fun EntityPickerScreen(
                         if (isSearchExpanded) {
                             TextField(
                                 value = searchQuery,
-                                onValueChange = { viewModel.onSearchQueryChanged(it) },
+                                onValueChange = onSearchQueryChange,
                                 placeholder = {
                                     Text(
                                         text = stringResource(id = R.string.picker_entity_search_hint),
@@ -125,7 +171,7 @@ fun EntityPickerScreen(
                                 keyboardActions = KeyboardActions.Default,
                                 trailingIcon = {
                                     if (searchQuery.isNotEmpty()) {
-                                        IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
+                                        IconButton(onClick = { onSearchQueryChange("") }) {
                                             Icon(
                                                 imageVector = Icons.Default.Clear,
                                                 contentDescription = "Clear search"
@@ -157,8 +203,8 @@ fun EntityPickerScreen(
                     navigationIcon = {
                         if (isSearchExpanded) {
                             IconButton(onClick = {
-                                viewModel.onSearchQueryChanged("")
-                                isSearchExpanded = false
+                                onSearchQueryChange("")
+                                onSearchExpandedChange(false)
                             }) {
                                 Icon(
                                     Icons.Default.Close,
@@ -176,7 +222,7 @@ fun EntityPickerScreen(
                     },
                     actions = {
                         if (!isSearchExpanded) {
-                            IconButton(onClick = { isSearchExpanded = true }) {
+                            IconButton(onClick = { onSearchExpandedChange(true) }) {
                                 Icon(
                                     imageVector = Icons.Default.Search,
                                     contentDescription = stringResource(id = R.string.picker_entity_search_hint)
@@ -212,7 +258,7 @@ fun EntityPickerScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { viewModel.createEntity(onEntityPicked) }
+                                    .clickable(onClick = onCreateEntity)
                             ) {
                                 Box(modifier = Modifier.padding(16.dp)) {
                                     Text(
@@ -230,54 +276,37 @@ fun EntityPickerScreen(
                     }
 
                     items(
-                        count = lazyItems.itemCount,
+                        count = itemCount(),
                         key = { index ->
-                            val item = lazyItems[index]
+                            val item = itemAt(index)
                             if (item is EntityPickerItem) item.entityData.id else index
                         }
                     ) { index ->
-                        val item = lazyItems[index]
+                        val item = itemAt(index)
                         if (item is EntityPickerItem) {
                             EntityPickerItemRow(
                                 item = item,
-                                onClick = { onEntityPicked(viewModel.getParentEntityData(), item.entityData) }
+                                onClick = { onEntityPicked(item.entityData) }
                             )
                         }
                     }
 
-                    lazyItems.apply {
-                        when (loadState.append) {
-                            is LoadState.Error -> {
-                                val error = (loadState.append as LoadState.Error).error
-                                viewModel.onError(Exception(error.message, error))
+                    if (isAppending()) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator()
                             }
-                            is LoadState.Loading -> {
-                                item {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        CircularProgressIndicator()
-                                    }
-                                }
-                            }
-                            is LoadState.NotLoading -> {}
-                        }
-
-                        when (loadState.refresh) {
-                            is LoadState.Error -> {
-                                val error = (loadState.refresh as LoadState.Error).error
-                                viewModel.onError(Exception(error.message, error))
-                            }
-                            else -> {}
                         }
                     }
                 }
             }
 
-            if (lazyItems.loadState.refresh is LoadState.Loading && lazyItems.itemCount == 0) {
+            if (isRefreshing() && itemCount() == 0) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center

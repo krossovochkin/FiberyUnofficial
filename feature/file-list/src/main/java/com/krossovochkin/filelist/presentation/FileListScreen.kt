@@ -39,6 +39,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,19 +51,18 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.krossovochkin.core.presentation.resources.resolveNativeColor
 import com.krossovochkin.core.presentation.resources.resolveNativeText
+import com.krossovochkin.core.presentation.ui.toolbar.ToolbarViewState
 import com.krossovochkin.core.presentation.ui.toolbar.toolbarContentColor
 import com.krossovochkin.filelist.R
+import com.krossovochkin.fiberyunofficial.ui.list.ListItem
 import kotlinx.coroutines.flow.collectLatest
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FileListScreen(
     viewModel: FileListViewModel,
     onBack: () -> Unit,
 ) {
     val lazyItems = viewModel.entityItems.collectAsLazyPagingItems()
-    val toolbarViewState = viewModel.toolbarViewState
-    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel.error) {
@@ -79,6 +79,39 @@ fun FileListScreen(
         }
     }
 
+    LaunchedEffect(lazyItems) {
+        snapshotFlow { lazyItems.loadState }.collect { states ->
+            val error = (states.append as? LoadState.Error) ?: (states.refresh as? LoadState.Error)
+            error?.let { viewModel.onError(Exception(it.error.message, it.error)) }
+        }
+    }
+
+    FileListContent(
+        toolbarViewState = viewModel.toolbarViewState,
+        itemCount = { lazyItems.itemCount },
+        itemAt = { lazyItems[it] },
+        isRefreshing = { lazyItems.loadState.refresh is LoadState.Loading },
+        isAppending = { lazyItems.loadState.append is LoadState.Loading },
+        snackbarHostState = snackbarHostState,
+        onBack = { viewModel.onBackPressed() },
+        onDownload = { viewModel.downloadFile(it.fileData) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FileListContent(
+    toolbarViewState: ToolbarViewState,
+    itemCount: () -> Int,
+    itemAt: (Int) -> ListItem?,
+    isRefreshing: () -> Boolean,
+    isAppending: () -> Boolean,
+    snackbarHostState: SnackbarHostState,
+    onBack: () -> Unit,
+    onDownload: (FileListItem) -> Unit,
+) {
+    val context = LocalContext.current
+
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
@@ -92,7 +125,7 @@ fun FileListScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = { viewModel.onBackPressed() }) {
+                    IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"
@@ -115,51 +148,34 @@ fun FileListScreen(
         ) {
             LazyColumn(modifier = Modifier.weight(1f)) {
                 items(
-                    count = lazyItems.itemCount,
+                    count = itemCount(),
                     key = { index ->
-                        val item = lazyItems[index]
+                        val item = itemAt(index)
                         if (item is FileListItem) item.fileData.id else index
                     }
                 ) { index ->
-                    val item = lazyItems[index]
+                    val item = itemAt(index)
                     if (item is FileListItem) {
                         FileListItemRow(
                             item = item,
-                            onDownloadClick = { viewModel.downloadFile(item.fileData) }
+                            onDownloadClick = { onDownload(item) }
                         )
                         HorizontalDivider()
                     }
                 }
 
-                lazyItems.apply {
-                    when (loadState.append) {
-                        is LoadState.Error -> {
-                            val error = (loadState.append as LoadState.Error).error
-                            viewModel.onError(Exception(error.message, error))
-                        }
-                        is LoadState.Loading -> {
-                            item {
-                                CircularProgressIndicator(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp)
-                                )
-                            }
-                        }
-                        is LoadState.NotLoading -> {}
-                    }
-
-                    when (loadState.refresh) {
-                        is LoadState.Error -> {
-                            val error = (loadState.refresh as LoadState.Error).error
-                            viewModel.onError(Exception(error.message, error))
-                        }
-                        else -> {}
+                if (isAppending()) {
+                    item {
+                        CircularProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                        )
                     }
                 }
             }
 
-            if (lazyItems.loadState.refresh is LoadState.Loading) {
+            if (isRefreshing()) {
                 CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 )

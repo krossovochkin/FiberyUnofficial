@@ -71,6 +71,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.krossovochkin.core.presentation.resources.resolveNativeColor
 import com.krossovochkin.core.presentation.resources.resolveNativeText
+import com.krossovochkin.core.presentation.ui.toolbar.ToolbarViewState
 import com.krossovochkin.core.presentation.ui.toolbar.toolbarContentColor
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntitySortData
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityTypeSchema
@@ -81,7 +82,6 @@ import com.krossovochkin.fiberyunofficial.pickersort.domain.SortCondition
 private val ContentMaxWidth = 640.dp
 private val WideLayoutThreshold = 600.dp
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PickerSortScreen(
     viewModel: PickerSortViewModel,
@@ -89,18 +89,42 @@ fun PickerSortScreen(
     onSortApply: (FiberyEntityTypeSchema, FiberyEntitySortData) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val toolbarState = viewModel.toolbarViewState
+
+    PickerSortContent(
+        toolbarViewState = viewModel.toolbarViewState,
+        uiState = uiState,
+        onBack = onBack,
+        onFieldSelected = { index, field -> viewModel.onFieldSelected(index, field) },
+        onConditionSelected = { index, condition -> viewModel.onConditionSelected(index, condition) },
+        onDeleteClicked = { viewModel.onDeleteClicked(it) },
+        onAddSortClicked = { viewModel.onAddSortClicked() },
+        onApply = { viewModel.applySort(onSortApply) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PickerSortContent(
+    toolbarViewState: ToolbarViewState,
+    uiState: PickerSortUiState,
+    onBack: () -> Unit,
+    onFieldSelected: (Int, FiberyFieldSchema?) -> Unit,
+    onConditionSelected: (Int, SortCondition?) -> Unit,
+    onDeleteClicked: (Int) -> Unit,
+    onAddSortClicked: () -> Unit,
+    onApply: () -> Unit,
+) {
     val context = LocalContext.current
 
     Scaffold(
         topBar = {
             val toolbarContainerColor =
-                Color(context.resolveNativeColor(toolbarState.bgColor))
+                Color(context.resolveNativeColor(toolbarViewState.bgColor))
             val toolbarContentColor = toolbarContainerColor.toolbarContentColor()
             TopAppBar(
                 title = {
                     Text(
-                        text = context.resolveNativeText(toolbarState.title).toString()
+                        text = context.resolveNativeText(toolbarViewState.title).toString()
                     )
                 },
                 navigationIcon = {
@@ -174,9 +198,9 @@ fun PickerSortScreen(
                         is SelectedSortItem -> {
                             SelectedSortCard(
                                 item = item,
-                                onFieldSelected = { viewModel.onFieldSelected(index, it) },
-                                onConditionSelected = { viewModel.onConditionSelected(index, it) },
-                                onDeleteClicked = { viewModel.onDeleteClicked(index) },
+                                onFieldSelected = { onFieldSelected(index, it) },
+                                onConditionSelected = { onConditionSelected(index, it) },
+                                onDeleteClicked = { onDeleteClicked(index) },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .widthIn(max = ContentMaxWidth)
@@ -186,7 +210,7 @@ fun PickerSortScreen(
                         is EmptySortItem -> {
                             EmptySortCard(
                                 item = item,
-                                onFieldSelected = { viewModel.onFieldSelected(index, it) },
+                                onFieldSelected = { onFieldSelected(index, it) },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .widthIn(max = ContentMaxWidth)
@@ -196,7 +220,7 @@ fun PickerSortScreen(
                         is AddSortItem -> {
                             if (!hasEmptySlot) {
                                 AddSortButton(
-                                    onClick = { viewModel.onAddSortClicked() },
+                                    onClick = onAddSortClicked,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .widthIn(max = ContentMaxWidth)
@@ -237,7 +261,7 @@ fun PickerSortScreen(
                     Button(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = uiState.isApplyEnabled,
-                        onClick = { viewModel.applySort(onSortApply) }
+                        onClick = onApply
                     ) {
                         val count = uiState.validSortCount
                         Text(

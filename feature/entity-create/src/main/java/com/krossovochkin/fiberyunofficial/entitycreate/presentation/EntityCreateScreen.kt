@@ -46,11 +46,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.krossovochkin.core.presentation.resources.resolveNativeColor
 import com.krossovochkin.core.presentation.resources.resolveNativeText
+import com.krossovochkin.core.presentation.ui.toolbar.ToolbarViewState
 import com.krossovochkin.core.presentation.ui.toolbar.toolbarContentColor
 import com.krossovochkin.fiberyunofficial.entitycreate.R
 import kotlinx.coroutines.flow.collectLatest
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntityCreateScreen(
     viewModel: EntityCreateViewModel,
@@ -58,8 +58,6 @@ fun EntityCreateScreen(
     onEntityCreateSuccess: (com.krossovochkin.fiberyunofficial.domain.FiberyEntityData) -> Unit,
 ) {
     var entityName by remember { mutableStateOf("") }
-    val context = LocalContext.current
-    val toolbarViewState = viewModel.toolbarViewState
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel.error) {
@@ -67,6 +65,28 @@ fun EntityCreateScreen(
             snackbarHostState.showSnackbar(message = error.message ?: "Unknown error")
         }
     }
+
+    EntityCreateContent(
+        toolbarViewState = viewModel.toolbarViewState,
+        entityName = entityName,
+        snackbarHostState = snackbarHostState,
+        onBack = onBack,
+        onEntityNameChange = { entityName = it },
+        onCreate = { viewModel.createEntity(entityName) { onEntityCreateSuccess(it) } },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EntityCreateContent(
+    toolbarViewState: ToolbarViewState,
+    entityName: String,
+    snackbarHostState: SnackbarHostState,
+    onBack: () -> Unit,
+    onEntityNameChange: (String) -> Unit,
+    onCreate: () -> Unit,
+) {
+    val context = LocalContext.current
 
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -105,7 +125,7 @@ fun EntityCreateScreen(
         ) {
             OutlinedTextField(
                 value = entityName,
-                onValueChange = { entityName = it },
+                onValueChange = onEntityNameChange,
                 label = { Text(stringResource(R.string.entity_create_title_hint)) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -115,7 +135,7 @@ fun EntityCreateScreen(
             )
 
             Button(
-                onClick = { viewModel.createEntity(entityName) { onEntityCreateSuccess(it) } },
+                onClick = onCreate,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 16.dp),

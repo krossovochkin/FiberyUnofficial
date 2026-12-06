@@ -39,6 +39,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -49,13 +50,14 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.krossovochkin.core.presentation.resources.resolveNativeColor
 import com.krossovochkin.core.presentation.resources.resolveNativeText
+import com.krossovochkin.core.presentation.ui.toolbar.ToolbarViewState
 import com.krossovochkin.core.presentation.ui.toolbar.toolbarContentColor
 import io.noties.markwon.Markwon
+import com.krossovochkin.fiberyunofficial.ui.list.ListItem
 import kotlinx.coroutines.flow.collectLatest
 
 private const val MARKDOWN_TEXT_SIZE_SP = 14f
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CommentListScreen(
     viewModel: CommentListViewModel,
@@ -63,8 +65,6 @@ fun CommentListScreen(
     onBack: () -> Unit,
 ) {
     val lazyItems = viewModel.entityItems.collectAsLazyPagingItems()
-    val toolbarViewState = viewModel.toolbarViewState
-    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(viewModel.error) {
@@ -72,6 +72,35 @@ fun CommentListScreen(
             snackbarHostState.showSnackbar(message = error.message ?: "Unknown error")
         }
     }
+
+    LaunchedEffect(lazyItems) {
+        snapshotFlow { lazyItems.loadState }.collect { states ->
+            val error = (states.append as? LoadState.Error) ?: (states.refresh as? LoadState.Error)
+            error?.let { viewModel.onError(Exception(it.error.message, it.error)) }
+        }
+    }
+
+    CommentListContent(
+        toolbarViewState = viewModel.toolbarViewState,
+        itemCount = { lazyItems.itemCount },
+        itemAt = { lazyItems[it] },
+        markwon = markwon,
+        snackbarHostState = snackbarHostState,
+        onBack = onBack,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CommentListContent(
+    toolbarViewState: ToolbarViewState,
+    itemCount: () -> Int,
+    itemAt: (Int) -> ListItem?,
+    markwon: io.noties.markwon.Markwon?,
+    snackbarHostState: SnackbarHostState,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
 
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -109,33 +138,15 @@ fun CommentListScreen(
                 .padding(paddingValues)
         ) {
             items(
-                count = lazyItems.itemCount,
+                count = itemCount(),
             ) { index ->
-                val item = lazyItems[index]
+                val item = itemAt(index)
                 if (item is CommentListItem) {
                     CommentListItemRow(
                         item = item,
                         markwon = markwon
                     )
                     HorizontalDivider()
-                }
-            }
-
-            lazyItems.apply {
-                when (loadState.append) {
-                    is LoadState.Error -> {
-                        val error = (loadState.append as LoadState.Error).error
-                        viewModel.onError(Exception(error.message, error))
-                    }
-                    else -> {}
-                }
-
-                when (loadState.refresh) {
-                    is LoadState.Error -> {
-                        val error = (loadState.refresh as LoadState.Error).error
-                        viewModel.onError(Exception(error.message, error))
-                    }
-                    else -> {}
                 }
             }
         }
