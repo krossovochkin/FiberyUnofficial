@@ -1,0 +1,15 @@
+name: 'Project Setup'
+description: 'Checkout, setup JDK and Android SDK'
+runs:
+  using: 'composite'
+  steps:
+    - name: set up JDK
+      uses: actions/setup-java@v5
+      with:
+        distribution: 'zulu'
+        java-version: '21'
+    - name: Setup Android SDK
+      uses: android-actions/setup-android@v4
+    - name: Grant execute permission for gradlew
+      shell: bash
+      run: chmod +x gradlew

@@ -8,15 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Set up JDK
-        uses: actions/setup-java@v5
-        with:
-          distribution: 'zulu'
-          java-version: '21'
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-      - name: Setup Gradle
-        run: chmod +x gradlew
+      - uses: ./.github/actions/setup
       - name: Build Debug APK
         run: ./gradlew aDebug --no-daemon
       - name: Upload Debug APK
