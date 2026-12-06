@@ -44,13 +44,28 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew testDebugUnitTest -PcomposableTests=exclude
       - name: Upload unit test report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-report
           path: '**/build/reports/tests/'
+
+  composable-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      - name: Run composable tests on Robolectric
+        run: ./gradlew :app:testDebugUnitTest -PcomposableTests=only
+      - name: Upload composable test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: composable-test-report
+          path: app/build/reports/tests/
 
   screenshot-tests:
     runs-on: ubuntu-latest
@@ -68,7 +83,7 @@ jobs:
           path: '**/build/reports/tests/'
 
   instrumented-tests:
-    needs: [detekt, lint, unit-tests, screenshot-tests]
+    needs: [detekt, lint, unit-tests, composable-tests, screenshot-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
