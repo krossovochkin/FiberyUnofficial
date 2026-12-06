@@ -68,8 +68,6 @@ jobs:
           path: '**/build/reports/tests/'
 
   instrumented-tests:
-    # Wait for all fast checks to finish, but don't require them to pass —
-    # we still want emulator tests to run and report independently.
     needs: [detekt, lint, unit-tests, screenshot-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 60
