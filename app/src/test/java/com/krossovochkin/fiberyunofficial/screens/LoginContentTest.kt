@@ -16,12 +16,16 @@
  */
 package com.krossovochkin.fiberyunofficial.screens
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.krossovochkin.fiberyunofficial.login.presentation.LoginContent
@@ -48,6 +52,28 @@ class LoginContentTest {
                     token = token,
                     onAccountChange = { typedAccount = it },
                     onTokenChange = { typedToken = it },
+                    onLogin = { loginClicks++ }
+                )
+            }
+        }
+    }
+
+    private fun setStatefulContent() {
+        composeRule.setContent {
+            FiberyTheme {
+                var account by remember { mutableStateOf("") }
+                var token by remember { mutableStateOf("") }
+                LoginContent(
+                    account = account,
+                    token = token,
+                    onAccountChange = {
+                        account = it
+                        typedAccount = it
+                    },
+                    onTokenChange = {
+                        token = it
+                        typedToken = it
+                    },
                     onLogin = { loginClicks++ }
                 )
             }
@@ -92,14 +118,16 @@ class LoginContentTest {
     }
 
     @Test
-    fun `typing reports account and token`() {
-        setContent()
+    fun `typing reports account and token and enables sign in`() {
+        setStatefulContent()
+        composeRule.onNodeWithText(SIGN_IN).assertIsNotEnabled()
 
-        composeRule.onNodeWithText(ACCOUNT).performTextInput("acme")
-        composeRule.onNodeWithText(TOKEN).performTextInput("secret")
+        composeRule.onNodeWithText(ACCOUNT).performTextReplacement("acme")
+        composeRule.onNodeWithText(TOKEN).performTextReplacement("secret")
 
         assertThat(typedAccount).isEqualTo("acme")
         assertThat(typedToken).isEqualTo("secret")
+        composeRule.onNodeWithText(SIGN_IN).assertIsEnabled()
     }
 
     private companion object {
