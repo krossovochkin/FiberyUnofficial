@@ -68,6 +68,11 @@ android {
     testOptions {
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
 
+        unitTests {
+            // Robolectric needs merged resources and manifest to render composables
+            isIncludeAndroidResources = true
+        }
+
         // Reference images are in src/screenshotTestDefaultDebug/reference. They have to be made
         // on CI (see .github/workflows/screenshots.yml): rendering differs between machines.
         screenshotTests.create("screenshotTest") {
@@ -167,6 +172,22 @@ dependencies {
     testImplementation(libs.mockito.kotlin)
     testImplementation(project(":test:core"))
     testImplementation(project(":test:domain"))
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.robolectric)
+    // declares the activity that createComposeRule starts
+    debugImplementation(libs.compose.ui.test.manifest)
+}
+
+// Composable tests on Robolectric run as a separate CI job (see .github/workflows/main.yml).
+// -PcomposableTests=only runs just them, -PcomposableTests=exclude runs everything else.
+val composableTestsPattern = "com.krossovochkin.fiberyunofficial.screens.*"
+tasks.withType<Test>().configureEach {
+    when (providers.gradleProperty("composableTests").orNull) {
+        "only" -> filter.includeTestsMatching(composableTestsPattern)
+        "exclude" -> filter.excludeTestsMatching(composableTestsPattern)
+    }
 }
 
 // Generated screenshot task names are long and include variant names, so these are stable aliases
