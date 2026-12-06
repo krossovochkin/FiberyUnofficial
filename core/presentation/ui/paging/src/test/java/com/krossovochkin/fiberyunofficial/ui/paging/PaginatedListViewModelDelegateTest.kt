@@ -84,7 +84,7 @@ class PaginatedListViewModelDelegateTest {
             appendScrollWhile { (it as TestItem).value < TOTAL - 1 }
         }
 
-        assertThat(items.map { it.value }).isEqualTo((0 until TOTAL).toList())
+        assertThat(items.map { (it as TestItem).value }).isEqualTo((0 until TOTAL).toList())
         val offsets = requests.map { it.first }
         assertThat(offsets).isInOrder()
         assertThat(offsets.distinct()).isEqualTo(offsets)
