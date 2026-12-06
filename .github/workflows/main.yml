@@ -1,6 +1,6 @@
 name: pipeline
 
-on: [push, workflow_dispatch]
+on: [push]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
