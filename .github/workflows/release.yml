@@ -11,6 +11,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
       - name: Setup version
         run: chmod +x scripts/update_version.sh
