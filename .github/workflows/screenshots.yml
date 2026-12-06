@@ -1,7 +1,8 @@
 name: screenshots
 
 # Run it manually on a branch to accept the current look of the UI: it makes new reference images
-# and commits them to that branch.
+# and pushes them to the branch screenshots/<branch>. Open a pull request from it into <branch>
+# and merge it: the merge is a normal push, so the usual checks run on <branch>.
 on: workflow_dispatch
 
 concurrency:
@@ -10,7 +11,6 @@ concurrency:
 
 permissions:
   contents: write
-  actions: write
 
 jobs:
   screenshots:
@@ -32,15 +32,21 @@ jobs:
         run: chmod +x gradlew
 
       - name: Update reference images
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           ./gradlew :app:updateScreenshots
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A app/src
-          git status --short
-          git commit -m "Update reference screenshots" || echo "Nothing changed"
-          git push
-          # Pushes made with GITHUB_TOKEN don't start workflows, but a dispatch does
-          gh workflow run main.yml --ref "$GITHUB_REF_NAME"
+          if git diff --cached --quiet; then
+            echo "Reference screenshots are up to date" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          TARGET="screenshots/$GITHUB_REF_NAME"
+          git checkout -b "$TARGET"
+          git commit -m "Update reference screenshots"
+          git push --force origin "$TARGET"
+          {
+            echo "Pushed \`$TARGET\`."
+            echo
+            echo "Open a pull request into \`$GITHUB_REF_NAME\`: https://github.com/$GITHUB_REPOSITORY/compare/$GITHUB_REF_NAME...$TARGET?expand=1"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
