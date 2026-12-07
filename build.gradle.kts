@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.detekt)
-    alias(libs.plugins.kover)
+    // merged coverage report of all modules, see build-logic: ./gradlew :koverXmlReportMain
+    id("fibery.coverage")
 }
 
 buildscript {
@@ -18,57 +19,11 @@ buildscript {
         classpath(libs.gradle.navigation.safe.args)
         classpath(libs.gradle.hilt)
         classpath(libs.gradle.plugin.detekt)
-        classpath(libs.kover)
     }
 }
 
 dependencies {
     "detektPlugins"(libs.detekt.formatting)
-}
-
-// Coverage of unit tests of all modules (JVM and Robolectric), merged into one report:
-//   ./gradlew :koverHtmlReportMain :koverXmlReportMain
-// Instrumented (on-device) tests are not measured, they validate e2e.
-// Kover is applied to every module by the fibery.android.* convention plugins, merge them here
-subprojects {
-    val measured = this
-    plugins.withId("org.jetbrains.kotlinx.kover") {
-        rootProject.dependencies.add("kover", measured)
-    }
-}
-
-kover {
-    currentProject {
-        createVariant("main") {
-            add("debug", optional = true)
-            add("jvm", optional = true)
-        }
-    }
-    reports {
-        filters {
-            excludes {
-                classes(
-                    "*.R",
-                    "*.R\$*",
-                    "*.BuildConfig",
-                    "*ComposableSingletons*",
-                    "*\$\$serializer",
-                    "*\$Creator",
-                    "*_Factory",
-                    "*_Factory\$*",
-                    "*_HiltModules*",
-                    "*_MembersInjector",
-                    "*_AssistedFactory*",
-                    "*Hilt_*",
-                    "*_GeneratedInjector",
-                    "*_HiltComponents*",
-                    "*_Provide*Factory",
-                    "hilt_aggregated_deps.*",
-                    "dagger.hilt.internal.aggregatedroot.codegen.*"
-                )
-            }
-        }
-    }
 }
 
 tasks.register<io.gitlab.arturbosch.detekt.Detekt>("detektAll") {
