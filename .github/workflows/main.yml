@@ -43,8 +43,18 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
-      - name: Run unit tests
-        run: ./gradlew testDebugUnitTest -PcomposableTests=exclude
+      - name: Run unit tests with coverage
+        run: ./gradlew :koverXmlReportMain -PcomposableTests=exclude
+      - name: Locate coverage report
+        id: report
+        run: echo "file=$(ls build/reports/kover/*.xml | head -n 1)" >> "$GITHUB_OUTPUT"
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ${{ steps.report.outputs.file }}
+          flags: unit
+          fail_ci_if_error: false
       - name: Upload unit test report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -58,64 +68,24 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
-      - name: Run composable tests on Robolectric
-        run: ./gradlew :app:testDebugUnitTest -PcomposableTests=only
+      - name: Run composable tests on Robolectric with coverage
+        run: ./gradlew :koverXmlReportMain -PcomposableTests=only
+      - name: Locate coverage report
+        id: report
+        run: echo "file=$(ls build/reports/kover/*.xml | head -n 1)" >> "$GITHUB_OUTPUT"
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ${{ steps.report.outputs.file }}
+          flags: composable
+          fail_ci_if_error: false
       - name: Upload composable test report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: composable-test-report
           path: app/build/reports/tests/
-
-  coverage:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v6
-      - uses: ./.github/actions/setup
-      - name: Measure coverage of unit tests
-        run: |
-          set -o pipefail
-          ./gradlew :koverHtmlReportMain :koverXmlReportMain :koverLogMain | tee coverage.log
-      - name: Add coverage to job summary
-        if: always()
-        run: grep -i "coverage" coverage.log >> "$GITHUB_STEP_SUMMARY" || true
-      - name: Publish coverage badge
-        if: github.ref == 'refs/heads/master'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          pct=$(python3 - <<'PY'
-          import glob
-          import xml.etree.ElementTree as ET
-
-          root = ET.parse(glob.glob('build/reports/kover/*.xml')[0]).getroot()
-          line = [c for c in root.findall('counter') if c.get('type') == 'LINE'][0]
-          missed, covered = int(line.get('missed')), int(line.get('covered'))
-          print(round(100 * covered / (missed + covered)))
-          PY
-          )
-          if [ "$pct" -ge 80 ]; then color=brightgreen
-          elif [ "$pct" -ge 60 ]; then color=yellowgreen
-          elif [ "$pct" -ge 40 ]; then color=yellow
-          else color=red
-          fi
-          mkdir badge && cd badge
-          echo "{\"schemaVersion\":1,\"label\":\"coverage\",\"message\":\"${pct}%\",\"color\":\"${color}\"}" > coverage.json
-          git init -q -b badges
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add coverage.json
-          git commit -q -m "Update coverage badge"
-          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}" badges
-      - name: Upload coverage report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-report
-          path: build/reports/kover/
 
   screenshot-tests:
     runs-on: ubuntu-latest
