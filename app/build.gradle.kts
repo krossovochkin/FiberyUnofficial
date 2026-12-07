@@ -180,16 +180,6 @@ dependencies {
     debugImplementation(libs.compose.ui.test.manifest)
 }
 
-// Composable tests on Robolectric run as a separate CI job (see .github/workflows/main.yml).
-// -PcomposableTests=only runs just them, -PcomposableTests=exclude runs everything else.
-val composableTestsPattern = "com.krossovochkin.fiberyunofficial.screens.*"
-tasks.withType<Test>().configureEach {
-    when (providers.gradleProperty("composableTests").orNull) {
-        "only" -> filter.includeTestsMatching(composableTestsPattern)
-        "exclude" -> filter.excludeTestsMatching(composableTestsPattern)
-    }
-}
-
 // Generated screenshot task names are long and include variant names, so these are stable aliases
 tasks.register("updateScreenshots") {
     group = "verification"

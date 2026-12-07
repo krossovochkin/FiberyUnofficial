@@ -7,9 +7,11 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.parcelize")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlinx.kover")
 }
 
 configureLint()
+configureKover()
 
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
