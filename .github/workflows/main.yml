@@ -43,8 +43,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
-      - name: Run unit tests with coverage
-        run: ./gradlew :koverXmlReportMain -PcomposableTests=exclude
+      - name: Run unit and composable tests with coverage
+        run: ./gradlew :koverXmlReportMain
       - name: Locate coverage report
         id: report
         run: echo "file=$(ls build/reports/kover/*.xml | head -n 1)" >> "$GITHUB_OUTPUT"
@@ -53,7 +53,6 @@ jobs:
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ${{ steps.report.outputs.file }}
-          flags: unit
           fail_ci_if_error: false
       - name: Upload unit test report
         if: failure()
@@ -61,31 +60,6 @@ jobs:
         with:
           name: unit-test-report
           path: '**/build/reports/tests/'
-
-  composable-tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v6
-      - uses: ./.github/actions/setup
-      - name: Run composable tests on Robolectric with coverage
-        run: ./gradlew :koverXmlReportMain -PcomposableTests=only
-      - name: Locate coverage report
-        id: report
-        run: echo "file=$(ls build/reports/kover/*.xml | head -n 1)" >> "$GITHUB_OUTPUT"
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v5
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: ${{ steps.report.outputs.file }}
-          flags: composable
-          fail_ci_if_error: false
-      - name: Upload composable test report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: composable-test-report
-          path: app/build/reports/tests/
 
   screenshot-tests:
     runs-on: ubuntu-latest
@@ -103,7 +77,7 @@ jobs:
           path: '**/build/reports/tests/'
 
   instrumented-tests:
-    needs: [detekt, lint, unit-tests, composable-tests, screenshot-tests]
+    needs: [detekt, lint, unit-tests, screenshot-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
