@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.detekt)
-    alias(libs.plugins.kover)
+    // merged coverage report of all modules, see build-logic: ./gradlew :koverXmlReportMain
+    id("fibery.coverage")
 }
 
 buildscript {
@@ -18,7 +19,6 @@ buildscript {
         classpath(libs.gradle.navigation.safe.args)
         classpath(libs.gradle.hilt)
         classpath(libs.gradle.plugin.detekt)
-        classpath(libs.kover)
     }
 }
 

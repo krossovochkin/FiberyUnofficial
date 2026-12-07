@@ -1,4 +1,4 @@
-<a href="https://github.com/krossovochkin/FiberyUnofficial/actions?query=workflow%3Apipeline" target="_blank">![](https://github.com/krossovochkin/FiberyUnofficial/workflows/pipeline/badge.svg)</a> <a href="https://github.com/krossovochkin/FiberyUnofficial/releases" target="_blank">![GitHub tag (latest SemVer pre-release)](https://img.shields.io/github/v/tag/krossovochkin/FiberyUnofficial?color=yellow&include_prereleases&label=version&sort=semver)</a>
+<a href="https://github.com/krossovochkin/FiberyUnofficial/actions?query=workflow%3Apipeline" target="_blank">![](https://github.com/krossovochkin/FiberyUnofficial/workflows/pipeline/badge.svg)</a> <a href="https://codecov.io/gh/krossovochkin/FiberyUnofficial" target="_blank">![codecov](https://codecov.io/gh/krossovochkin/FiberyUnofficial/branch/master/graph/badge.svg)</a> <a href="https://github.com/krossovochkin/FiberyUnofficial/releases" target="_blank">![GitHub tag (latest SemVer pre-release)](https://img.shields.io/github/v/tag/krossovochkin/FiberyUnofficial?color=yellow&include_prereleases&label=version&sort=semver)</a>
 
 # Fibery Unofficial
 Android companion application for [Fibery](https://fibery.io).<br>
