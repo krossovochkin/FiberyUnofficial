@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
@@ -71,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.krossovochkin.core.presentation.resources.resolveNativeColor
@@ -83,6 +85,7 @@ import com.krossovochkin.fiberyunofficial.domain.FiberyFieldSchema
 import com.krossovochkin.fiberyunofficial.domain.FieldData
 import com.krossovochkin.fiberyunofficial.pickerfilter.R
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterCondition
+import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterKind
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterMergeType
 
 private val ContentMaxWidth = 640.dp
@@ -104,6 +107,7 @@ fun PickerFilterScreen(
         onFieldSelected = { position, field -> viewModel.onFieldSelected(position, field) },
         onConditionSelected = { position, condition -> viewModel.onConditionSelected(position, condition) },
         onValueSelected = { position, value -> viewModel.onSingleSelectValueSelected(position, value) },
+        onTextChanged = { position, text -> viewModel.onTextChanged(position, text) },
         onDeleteClicked = { viewModel.onDeleteClicked(it) },
         onAddFilterClicked = { viewModel.onAddFilterClicked() },
         onApply = { viewModel.applyFilter(onFilterApply) },
@@ -123,6 +127,7 @@ fun PickerFilterContent(
     onDeleteClicked: (Int) -> Unit,
     onAddFilterClicked: () -> Unit,
     onApply: () -> Unit,
+    onTextChanged: (Int, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
 
@@ -179,6 +184,7 @@ fun PickerFilterContent(
                         when (item) {
                             is FilterMergeTypeItem -> "merge"
                             is SingleSelectFilterItem -> "filter-${item.key}"
+                            is ValueFilterItem -> "filter-${item.key}"
                             is EmptyFilterItem -> "empty-${item.key}"
                             else -> "add"
                         }
@@ -187,6 +193,7 @@ fun PickerFilterContent(
                         when (item) {
                             is FilterMergeTypeItem -> "merge"
                             is SingleSelectFilterItem -> "filter"
+                            is ValueFilterItem -> "value-filter"
                             is EmptyFilterItem -> "empty"
                             else -> "add"
                         }
@@ -211,6 +218,19 @@ fun PickerFilterContent(
                                 onFieldSelected = { onFieldSelected(dataPosition, it) },
                                 onConditionSelected = { onConditionSelected(dataPosition, it) },
                                 onValueSelected = { onValueSelected(dataPosition, it) },
+                                onDeleteClicked = { onDeleteClicked(dataPosition) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .widthIn(max = ContentMaxWidth)
+                            )
+                        }
+
+                        is ValueFilterItem -> {
+                            ValueFilterCard(
+                                item = item,
+                                onFieldSelected = { onFieldSelected(dataPosition, it) },
+                                onConditionSelected = { onConditionSelected(dataPosition, it) },
+                                onTextChanged = { onTextChanged(dataPosition, it) },
                                 onDeleteClicked = { onDeleteClicked(dataPosition) },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -449,6 +469,135 @@ private fun FilterCard(
             }
         }
     }
+}
+
+@Composable
+private fun ValueFilterCard(
+    item: ValueFilterItem,
+    onFieldSelected: (FiberyFieldSchema?) -> Unit,
+    onConditionSelected: (FilterCondition?) -> Unit,
+    onTextChanged: (String) -> Unit,
+    onDeleteClicked: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ElevatedCard(
+        modifier = modifier,
+        colors = CardDefaults.elevatedCardColors(),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                    Text(
+                        text = item.order.toString(),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(id = R.string.picker_filter_title, item.order),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = item.field.displayName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(onClick = onDeleteClicked) {
+                    Icon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = stringResource(id = R.string.picker_filter_delete_content_description),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            FieldDropdown(
+                fields = item.fields,
+                selectedField = item.field,
+                onFieldSelected = onFieldSelected,
+                modifier = Modifier.fillMaxWidth()
+            )
+            ConditionDropdown(
+                conditions = item.conditions,
+                selectedCondition = item.condition,
+                isError = item.showConditionError,
+                onConditionSelected = onConditionSelected,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (item.condition != null && !item.condition.isValueless) {
+                ValueTextField(
+                    kind = item.kind,
+                    text = item.text,
+                    error = item.textError,
+                    onTextChanged = onTextChanged,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ValueTextField(
+    kind: FilterKind,
+    text: String,
+    error: ValueError?,
+    onTextChanged: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // A blank, untouched field is not shouted at; only a bad entry is flagged inline.
+    val showError = error != null && !(error == ValueError.REQUIRED && text.isEmpty())
+    OutlinedTextField(
+        value = text,
+        onValueChange = onTextChanged,
+        label = { Text(text = stringResource(id = R.string.picker_filter_text_label)) },
+        placeholder = {
+            Text(
+                text = when (kind) {
+                    FilterKind.DATE -> "yyyy-MM-dd"
+                    else -> stringResource(id = R.string.picker_filter_text_placeholder)
+                }
+            )
+        },
+        isError = showError,
+        supportingText = if (showError) {
+            {
+                Text(
+                    text = stringResource(
+                        id = when (error) {
+                            ValueError.INVALID_NUMBER -> R.string.picker_filter_number_invalid
+                            ValueError.INVALID_DATE -> R.string.picker_filter_date_invalid
+                            else -> R.string.picker_filter_value_required
+                        }
+                    )
+                )
+            }
+        } else {
+            null
+        },
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (kind == FilterKind.NUMBER) KeyboardType.Decimal else KeyboardType.Text
+        ),
+        singleLine = true,
+        modifier = modifier
+    )
 }
 
 @Composable

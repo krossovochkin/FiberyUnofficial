@@ -21,6 +21,7 @@ package com.krossovochkin.fiberyunofficial.pickerfilter.presentation
 import com.krossovochkin.fiberyunofficial.domain.FiberyFieldSchema
 import com.krossovochkin.fiberyunofficial.domain.FieldData
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterCondition
+import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterKind
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterMergeType
 import com.krossovochkin.fiberyunofficial.ui.list.ListItem
 
@@ -47,6 +48,26 @@ data class SingleSelectFilterItem(
     val showConditionError: Boolean,
     val showValueError: Boolean,
 ) : ListItem
+
+data class ValueFilterItem(
+    val key: Long,
+    val order: Int,
+    val fields: List<FiberyFieldSchema>,
+    val field: FiberyFieldSchema,
+    val kind: FilterKind,
+    val conditions: List<FilterCondition>,
+    val condition: FilterCondition?,
+    val text: String,
+    val showConditionError: Boolean,
+    /** Null when the input is fine or not needed, otherwise the reason it is rejected. */
+    val textError: ValueError?,
+) : ListItem
+
+enum class ValueError {
+    REQUIRED,
+    INVALID_NUMBER,
+    INVALID_DATE
+}
 
 data class PickerFilterUiState(
     val mergeType: FilterMergeType = FilterMergeType.ALL,

@@ -6,6 +6,22 @@
     <string name="picker_filter_any">any</string>
     <string name="picker_filter_equals">is</string>
     <string name="picker_filter_not_equals">is not</string>
+    <string name="picker_filter_less">&lt;</string>
+    <string name="picker_filter_less_or_equals">&lt;=</string>
+    <string name="picker_filter_greater">&gt;</string>
+    <string name="picker_filter_greater_or_equals">&gt;=</string>
+    <string name="picker_filter_contains">contains</string>
+    <string name="picker_filter_not_contains">does not contain</string>
+    <string name="picker_filter_starts_with">starts with</string>
+    <string name="picker_filter_ends_with">ends with</string>
+    <string name="picker_filter_is_empty">is empty</string>
+    <string name="picker_filter_is_not_empty">is not empty</string>
+    <string name="picker_filter_checked">is checked</string>
+    <string name="picker_filter_unchecked">is not checked</string>
+    <string name="picker_filter_text_label">Value</string>
+    <string name="picker_filter_text_placeholder">Enter value</string>
+    <string name="picker_filter_number_invalid">Enter a number</string>
+    <string name="picker_filter_date_invalid">Use format yyyy-MM-dd</string>
     <string name="picker_filter_match_label">Match</string>
     <string name="picker_filter_match_title">Match %1$s of the following</string>
     <string name="picker_filter_field_label">Field</string>

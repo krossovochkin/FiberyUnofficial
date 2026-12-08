@@ -43,27 +43,95 @@ enum class FilterMergeType(
     }
 }
 
+enum class FilterKind {
+    SINGLE_SELECT,
+    TEXT,
+    NUMBER,
+    DATE,
+    CHECKBOX
+}
+
 enum class FilterCondition(
     @StringRes
     val displayStringResId: Int,
     val value: FiberyEntityFilterData.Item.Condition
 ) {
-    EQUALS(
-        displayStringResId = R.string.picker_filter_equals,
-        value = FiberyEntityFilterData.Item.Condition.EQUALS
+    EQUALS(R.string.picker_filter_equals, FiberyEntityFilterData.Item.Condition.EQUALS),
+    NOT_EQUALS(R.string.picker_filter_not_equals, FiberyEntityFilterData.Item.Condition.NOT_EQUALS),
+    LESS(R.string.picker_filter_less, FiberyEntityFilterData.Item.Condition.LESS),
+    LESS_OR_EQUALS(
+        R.string.picker_filter_less_or_equals,
+        FiberyEntityFilterData.Item.Condition.LESS_OR_EQUALS
     ),
-    NOT_EQUALS(
-        displayStringResId = R.string.picker_filter_not_equals,
-        value = FiberyEntityFilterData.Item.Condition.NOT_EQUALS
-    )
+    GREATER(R.string.picker_filter_greater, FiberyEntityFilterData.Item.Condition.GREATER),
+    GREATER_OR_EQUALS(
+        R.string.picker_filter_greater_or_equals,
+        FiberyEntityFilterData.Item.Condition.GREATER_OR_EQUALS
+    ),
+    CONTAINS(R.string.picker_filter_contains, FiberyEntityFilterData.Item.Condition.CONTAINS),
+    NOT_CONTAINS(
+        R.string.picker_filter_not_contains,
+        FiberyEntityFilterData.Item.Condition.NOT_CONTAINS
+    ),
+    EQUALS_IGNORING_CASE(
+        R.string.picker_filter_equals,
+        FiberyEntityFilterData.Item.Condition.EQUALS_IGNORING_CASE
+    ),
+    NOT_EQUALS_IGNORING_CASE(
+        R.string.picker_filter_not_equals,
+        FiberyEntityFilterData.Item.Condition.NOT_EQUALS_IGNORING_CASE
+    ),
+    STARTS_WITH(
+        R.string.picker_filter_starts_with,
+        FiberyEntityFilterData.Item.Condition.STARTS_WITH
+    ),
+    ENDS_WITH(R.string.picker_filter_ends_with, FiberyEntityFilterData.Item.Condition.ENDS_WITH),
+    IS_EMPTY(R.string.picker_filter_is_empty, FiberyEntityFilterData.Item.Condition.IS_EMPTY),
+    IS_NOT_EMPTY(
+        R.string.picker_filter_is_not_empty,
+        FiberyEntityFilterData.Item.Condition.IS_NOT_EMPTY
+    ),
+
+    // Checkbox only: both map to `= <bool>`, the boolean is carried by the item's param.
+    CHECKED(R.string.picker_filter_checked, FiberyEntityFilterData.Item.Condition.EQUALS),
+    UNCHECKED(R.string.picker_filter_unchecked, FiberyEntityFilterData.Item.Condition.EQUALS)
 
     ;
 
+    /** Whether the condition needs no user-entered value. */
+    val isValueless: Boolean
+        get() = this == IS_EMPTY || this == IS_NOT_EMPTY || this == CHECKED || this == UNCHECKED
+
     companion object {
+        /** First match wins, so [EQUALS] is returned for the equals condition (not [CHECKED]). */
         fun fromCondition(condition: FiberyEntityFilterData.Item.Condition): FilterCondition {
-            return when (condition) {
-                FiberyEntityFilterData.Item.Condition.EQUALS -> EQUALS
-                FiberyEntityFilterData.Item.Condition.NOT_EQUALS -> NOT_EQUALS
+            return entries.first { it.value == condition }
+        }
+
+        fun forKind(kind: FilterKind): List<FilterCondition> {
+            return when (kind) {
+                FilterKind.SINGLE_SELECT -> listOf(EQUALS, NOT_EQUALS)
+                FilterKind.TEXT -> listOf(
+                    CONTAINS,
+                    NOT_CONTAINS,
+                    EQUALS_IGNORING_CASE,
+                    NOT_EQUALS_IGNORING_CASE,
+                    STARTS_WITH,
+                    ENDS_WITH,
+                    IS_EMPTY,
+                    IS_NOT_EMPTY
+                )
+                FilterKind.NUMBER, FilterKind.DATE -> listOf(
+                    EQUALS,
+                    NOT_EQUALS,
+                    LESS,
+                    LESS_OR_EQUALS,
+                    GREATER,
+                    GREATER_OR_EQUALS,
+                    IS_EMPTY,
+                    IS_NOT_EMPTY
+                )
+                FilterKind.CHECKBOX -> listOf(CHECKED, UNCHECKED)
             }
         }
     }
@@ -78,4 +146,12 @@ data class SingleSelectFilterItemData(
     val condition: FilterCondition?,
     val items: List<FieldData.EnumItemData>,
     val selectedItem: FieldData.EnumItemData?
+) : FilterItemData
+
+/** Text, number, date and checkbox rows; [text] is the raw user input. */
+data class ValueFilterItemData(
+    val field: FiberyFieldSchema,
+    val kind: FilterKind,
+    val condition: FilterCondition?,
+    val text: String = ""
 ) : FilterItemData

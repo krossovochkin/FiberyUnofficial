@@ -109,7 +109,11 @@ data class FiberyEntityFilterData(
 
         @Serializable
         enum class Type {
-            SINGLE_SELECT
+            SINGLE_SELECT,
+            TEXT,
+            NUMBER,
+            DATE,
+            CHECKBOX
         }
 
         @Serializable
@@ -117,7 +121,19 @@ data class FiberyEntityFilterData(
             val value: String
         ) {
             EQUALS("="),
-            NOT_EQUALS("!=")
+            NOT_EQUALS("!="),
+            LESS("<"),
+            LESS_OR_EQUALS("<="),
+            GREATER(">"),
+            GREATER_OR_EQUALS(">="),
+            CONTAINS("q/contains"),
+            NOT_CONTAINS("q/not-contains"),
+            EQUALS_IGNORING_CASE("q/equals-ignoring-case?"),
+            NOT_EQUALS_IGNORING_CASE("q/not-equals-ignoring-case?"),
+            STARTS_WITH("q/starts-with-ignoring-case?"),
+            ENDS_WITH("q/ends-with-ignoring-case?"),
+            IS_EMPTY("q/null?"),
+            IS_NOT_EMPTY("q/null?")
         }
 
         @Serializable
@@ -128,6 +144,48 @@ data class FiberyEntityFilterData(
             override val condition: Condition,
             val param: FieldData.EnumItemData
         ) : Item(Type.SINGLE_SELECT)
+
+        /** Text, url and email fields. [param] is null for [Condition.IS_EMPTY]/[Condition.IS_NOT_EMPTY]. */
+        @Serializable
+        @SerialName("TEXT")
+        @Parcelize
+        data class TextItem(
+            override val field: FiberyFieldSchema,
+            override val condition: Condition,
+            val param: String? = null
+        ) : Item(Type.TEXT)
+
+        /** Integer and decimal fields. [param] is a plain decimal string, null for emptiness checks. */
+        @Serializable
+        @SerialName("NUMBER")
+        @Parcelize
+        data class NumberItem(
+            override val field: FiberyFieldSchema,
+            override val condition: Condition,
+            val param: String? = null
+        ) : Item(Type.NUMBER)
+
+        /** Date and date-time fields. [param] is `yyyy-MM-dd`, null for emptiness checks. */
+        @Serializable
+        @SerialName("DATE")
+        @Parcelize
+        data class DateItem(
+            override val field: FiberyFieldSchema,
+            override val condition: Condition,
+            val param: String? = null
+        ) : Item(Type.DATE)
+
+        /** Checkbox fields: matches entities whose checkbox equals [param]. */
+        @Serializable
+        @SerialName("CHECKBOX")
+        @Parcelize
+        data class CheckboxItem(
+            override val field: FiberyFieldSchema,
+            val param: Boolean
+        ) : Item(Type.CHECKBOX) {
+            override val condition: Condition
+                get() = Condition.EQUALS
+        }
     }
 }
 

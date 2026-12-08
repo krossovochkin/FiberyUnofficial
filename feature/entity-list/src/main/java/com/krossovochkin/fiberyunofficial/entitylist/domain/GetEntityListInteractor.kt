@@ -27,8 +27,10 @@ import com.krossovochkin.fiberyunofficial.domain.FiberyEntityData
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityFilterData
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntitySortData
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityTypeSchema
+import com.krossovochkin.fiberyunofficial.domain.FiberyFieldSchema
 import com.krossovochkin.fiberyunofficial.domain.ParentEntityData
 import com.krossovochkin.fiberyunofficial.entitylist.data.EntityListFiltersSortStorage
+import java.math.BigDecimal
 import javax.inject.Inject
 
 private const val PARAM_ID = "\$id"
@@ -191,14 +193,29 @@ class GetEntityListInteractor @Inject constructor(
     }
 
     private fun FiberyEntityFilterData.Item.toClause(index: Int): List<Any> {
-        return if (this is FiberyEntityFilterData.Item.SingleSelectItem) {
-            listOf(
-                this.condition.value,
-                listOf(this.field.name, FiberyApiConstants.Field.ENUM_NAME.value),
-                "\$where$index"
+        val param = "\$where$index"
+        val path = listOf(field.name)
+        return when (this) {
+            is FiberyEntityFilterData.Item.SingleSelectItem -> listOf(
+                condition.value,
+                listOf(field.name, FiberyApiConstants.Field.ENUM_NAME.value),
+                param
             )
-        } else {
-            TODO("implement")
+
+            is FiberyEntityFilterData.Item.CheckboxItem -> listOf(condition.value, path, param)
+
+            is FiberyEntityFilterData.Item.TextItem,
+            is FiberyEntityFilterData.Item.NumberItem,
+            is FiberyEntityFilterData.Item.DateItem -> if (condition.isEmptinessCheck()) {
+                // ["=", ["q/null?", [field]], $param] with $param = true (empty) / false (not empty)
+                listOf(
+                    FiberyApiConstants.Operator.EQUALS.value,
+                    listOf(condition.value, path),
+                    param
+                )
+            } else {
+                listOf(condition.value, path, param)
+            }
         }
     }
 
@@ -212,10 +229,40 @@ class GetEntityListInteractor @Inject constructor(
     }
 
     private fun FiberyEntityFilterData.Item.toParamValue(): Any {
-        return if (this is FiberyEntityFilterData.Item.SingleSelectItem) {
-            this.param.title
+        return when (this) {
+            is FiberyEntityFilterData.Item.SingleSelectItem -> param.title
+            is FiberyEntityFilterData.Item.CheckboxItem -> param
+            is FiberyEntityFilterData.Item.TextItem ->
+                emptinessParam(condition) ?: requireNotNull(param) { "text value is missing" }
+
+            is FiberyEntityFilterData.Item.NumberItem ->
+                emptinessParam(condition)
+                    ?: BigDecimal(requireNotNull(param) { "number value is missing" })
+
+            is FiberyEntityFilterData.Item.DateItem ->
+                emptinessParam(condition)
+                    ?: requireNotNull(param) { "date value is missing" }.toDateParam(field)
+        }
+    }
+
+    private fun FiberyEntityFilterData.Item.Condition.isEmptinessCheck(): Boolean {
+        return this == FiberyEntityFilterData.Item.Condition.IS_EMPTY ||
+            this == FiberyEntityFilterData.Item.Condition.IS_NOT_EMPTY
+    }
+
+    private fun emptinessParam(condition: FiberyEntityFilterData.Item.Condition): Boolean? {
+        return when (condition) {
+            FiberyEntityFilterData.Item.Condition.IS_EMPTY -> true
+            FiberyEntityFilterData.Item.Condition.IS_NOT_EMPTY -> false
+            else -> null
+        }
+    }
+
+    private fun String.toDateParam(field: FiberyFieldSchema): String {
+        return if (field.type == FiberyApiConstants.FieldType.DATE_TIME.value && !contains('T')) {
+            "${this}T00:00:00.000Z"
         } else {
-            TODO("implement")
+            this
         }
     }
 }
