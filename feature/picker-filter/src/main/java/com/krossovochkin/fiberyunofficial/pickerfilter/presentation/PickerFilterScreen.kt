@@ -71,6 +71,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -87,6 +88,8 @@ import com.krossovochkin.fiberyunofficial.pickerfilter.R
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterCondition
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterKind
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterMergeType
+
+const val VALUE_INPUT_TEST_TAG = "picker-filter-value-input"
 
 private val ContentMaxWidth = 640.dp
 private val WideLayoutThreshold = 600.dp
@@ -596,7 +599,7 @@ private fun ValueTextField(
             keyboardType = if (kind == FilterKind.NUMBER) KeyboardType.Decimal else KeyboardType.Text
         ),
         singleLine = true,
-        modifier = modifier
+        modifier = modifier.testTag(VALUE_INPUT_TEST_TAG)
     )
 }
 

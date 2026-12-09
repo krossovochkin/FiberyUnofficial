@@ -366,9 +366,7 @@ class PickerFilterViewModel @AssistedInject constructor(
 
     private fun String.isValidDate(): Boolean {
         val match = DATE_REGEX.matchEntire(this) ?: return false
-        val year = match.groupValues[1].toInt()
-        val month = match.groupValues[2].toInt()
-        val day = match.groupValues[3].toInt()
+        val (year, month, day) = match.destructured.toList().map { it.toInt() }
         if (month !in 1..MONTHS) return false
         val calendar = GregorianCalendar(year, month - 1, 1)
         val daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)

@@ -19,11 +19,11 @@
 package com.krossovochkin.fiberyunofficial.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -40,13 +40,17 @@ import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.AddFilterIte
 import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.FilterMergeTypeItem
 import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.PickerFilterContent
 import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.PickerFilterUiState
+import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.VALUE_INPUT_TEST_TAG
 import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.ValueError
 import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.ValueFilterItem
 import com.krossovochkin.fiberyunofficial.ui.FiberyTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
+// Tall screen so the whole card is on screen and clicks/assertions reach every field.
+@Config(qualifiers = "w411dp-h1200dp")
 @RunWith(AndroidJUnit4::class)
 class PickerFilterContentTest {
 
@@ -113,14 +117,14 @@ class PickerFilterContentTest {
 
         composeRule.onAllNodesWithText("Name").onFirst().assertIsDisplayed()
         composeRule.onNodeWithText("contains").assertIsDisplayed()
-        composeRule.onNode(hasSetTextAction()).assertExists()
+        composeRule.onNodeWithTag(VALUE_INPUT_TEST_TAG).assertExists()
     }
 
     @Test
     fun `typing reports position and text`() {
         setContent(row())
 
-        composeRule.onNode(hasSetTextAction()).performTextReplacement("rel")
+        composeRule.onNodeWithTag(VALUE_INPUT_TEST_TAG).performTextReplacement("rel")
 
         assertThat(typed).isEqualTo(0 to "rel")
     }
@@ -129,7 +133,7 @@ class PickerFilterContentTest {
     fun `emptiness condition hides the value input`() {
         setContent(row(condition = FilterCondition.IS_EMPTY))
 
-        composeRule.onNode(hasSetTextAction()).assertDoesNotExist()
+        composeRule.onNodeWithTag(VALUE_INPUT_TEST_TAG).assertDoesNotExist()
     }
 
     @Test
