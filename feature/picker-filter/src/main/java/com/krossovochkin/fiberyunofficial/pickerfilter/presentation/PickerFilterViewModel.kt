@@ -46,6 +46,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.Calendar
+import java.util.GregorianCalendar
 
 @HiltViewModel(assistedFactory = PickerFilterViewModel.Factory::class)
 class PickerFilterViewModel @AssistedInject constructor(
@@ -368,13 +370,8 @@ class PickerFilterViewModel @AssistedInject constructor(
         val month = match.groupValues[2].toInt()
         val day = match.groupValues[3].toInt()
         if (month !in 1..MONTHS) return false
-        val isLeap = year % LEAP_YEAR_STEP == 0 &&
-            (year % CENTURY != 0 || year % LEAP_CENTURY == 0)
-        val daysInMonth = when (month) {
-            2 -> if (isLeap) FEBRUARY_LEAP_DAYS else FEBRUARY_DAYS
-            4, 6, 9, 11 -> SHORT_MONTH_DAYS
-            else -> LONG_MONTH_DAYS
-        }
+        val calendar = GregorianCalendar(year, month - 1, 1)
+        val daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
         return day in 1..daysInMonth
     }
 
@@ -392,10 +389,3 @@ class PickerFilterViewModel @AssistedInject constructor(
 
 private val DATE_REGEX = Regex("""(\d{4})-(\d{2})-(\d{2})""")
 private const val MONTHS = 12
-private const val LEAP_YEAR_STEP = 4
-private const val CENTURY = 100
-private const val LEAP_CENTURY = 400
-private const val FEBRUARY_DAYS = 28
-private const val FEBRUARY_LEAP_DAYS = 29
-private const val SHORT_MONTH_DAYS = 30
-private const val LONG_MONTH_DAYS = 31

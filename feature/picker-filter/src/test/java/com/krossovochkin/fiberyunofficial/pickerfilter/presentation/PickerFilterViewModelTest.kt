@@ -175,6 +175,84 @@ class PickerFilterViewModelTest {
     }
 
     @Test
+    fun `restores number and date filters and re-applies them`() {
+        val filter = FiberyEntityFilterData(
+            mergeType = FiberyEntityFilterData.MergeType.ANY,
+            items = listOf(
+                FiberyEntityFilterData.Item.NumberItem(
+                    size,
+                    FiberyEntityFilterData.Item.Condition.LESS_OR_EQUALS,
+                    "10"
+                ),
+                FiberyEntityFilterData.Item.DateItem(
+                    due,
+                    FiberyEntityFilterData.Item.Condition.IS_NOT_EMPTY
+                )
+            )
+        )
+        val viewModel = viewModel(filter)
+
+        assertThat(applied(viewModel)?.second).isEqualTo(filter)
+    }
+
+    @Test
+    fun `changing the condition keeps the typed text`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, name)
+        viewModel.onConditionSelected(0, FilterCondition.CONTAINS)
+        viewModel.onTextChanged(0, "rel")
+
+        viewModel.onConditionSelected(0, FilterCondition.ENDS_WITH)
+
+        val row = viewModel.uiState.value.rows.filterIsInstance<ValueFilterItem>().single()
+        assertThat(row.text).isEqualTo("rel")
+        assertThat(row.condition).isEqualTo(FilterCondition.ENDS_WITH)
+    }
+
+    @Test
+    fun `switching a row to another field kind resets it`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, name)
+        viewModel.onConditionSelected(0, FilterCondition.CONTAINS)
+        viewModel.onTextChanged(0, "rel")
+
+        viewModel.onFieldSelected(0, size)
+
+        val row = viewModel.uiState.value.rows.filterIsInstance<ValueFilterItem>().single()
+        assertThat(row.kind).isEqualTo(FilterKind.NUMBER)
+        assertThat(row.condition).isNull()
+        assertThat(row.text).isEmpty()
+    }
+
+    @Test
+    fun `mixes single select and value rows`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, state)
+        viewModel.onConditionSelected(0, FilterCondition.EQUALS)
+        viewModel.onSingleSelectValueSelected(0, open)
+        viewModel.onAddFilterClicked()
+        viewModel.onFieldSelected(1, name)
+        viewModel.onConditionSelected(1, FilterCondition.IS_NOT_EMPTY)
+
+        assertThat(viewModel.uiState.value.validFilterCount).isEqualTo(2)
+        assertThat(applied(viewModel)?.second?.items).hasSize(2)
+
+        viewModel.onDeleteClicked(1)
+        assertThat(viewModel.uiState.value.validFilterCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `ignores text for rows without a text input`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, state)
+
+        viewModel.onTextChanged(0, "x")
+        viewModel.onTextChanged(5, "x")
+
+        assertThat(viewModel.uiState.value.rows.filterIsInstance<SingleSelectFilterItem>()).hasSize(1)
+    }
+
+    @Test
     fun `restores text and checkbox filters`() {
         val viewModel = viewModel(
             FiberyEntityFilterData(
