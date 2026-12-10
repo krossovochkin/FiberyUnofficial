@@ -40,7 +40,15 @@ class EntityListFiltersSortStorage @Inject constructor(
             "type",
             mapOf(
                 FiberyEntityFilterData.Item.SingleSelectItem::class.java to
-                    FiberyEntityFilterData.Item.Type.SINGLE_SELECT.name
+                    FiberyEntityFilterData.Item.Type.SINGLE_SELECT.name,
+                FiberyEntityFilterData.Item.TextItem::class.java to
+                    FiberyEntityFilterData.Item.Type.TEXT.name,
+                FiberyEntityFilterData.Item.NumberItem::class.java to
+                    FiberyEntityFilterData.Item.Type.NUMBER.name,
+                FiberyEntityFilterData.Item.DateItem::class.java to
+                    FiberyEntityFilterData.Item.Type.DATE.name,
+                FiberyEntityFilterData.Item.CheckboxItem::class.java to
+                    FiberyEntityFilterData.Item.Type.CHECKBOX.name
             )
         )
     )

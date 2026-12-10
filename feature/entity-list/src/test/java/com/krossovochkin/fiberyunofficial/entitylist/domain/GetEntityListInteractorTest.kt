@@ -35,6 +35,7 @@ import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import java.math.BigDecimal
 
 class GetEntityListInteractorTest {
 
@@ -118,6 +119,128 @@ class GetEntityListInteractorTest {
             params = mapOf("\$where1" to "Open")
         )
         assertThat(api.entityRequests).isEqualTo(listOf(listOf(expectedRequest)))
+    }
+
+    @Test
+    fun `builds text filter`() = runTest {
+        storeFilter(
+            FiberyEntityFilterData.Item.TextItem(
+                nameField,
+                FiberyEntityFilterData.Item.Condition.CONTAINS,
+                "rel"
+            )
+        )
+
+        loadRootList()
+
+        assertThat(api.entityRequests).isEqualTo(
+            listOf(
+                listOf(
+                    rootRequest(
+                        where = listOf("q/contains", listOf("App/Name"), "\$where1"),
+                        params = mapOf("\$where1" to "rel")
+                    )
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `builds number filter with numeric param`() = runTest {
+        storeFilter(
+            FiberyEntityFilterData.Item.NumberItem(
+                priorityField,
+                FiberyEntityFilterData.Item.Condition.GREATER_OR_EQUALS,
+                "2.5"
+            )
+        )
+
+        loadRootList()
+
+        assertThat(api.entityRequests).isEqualTo(
+            listOf(
+                listOf(
+                    rootRequest(
+                        where = listOf(">=", listOf("App/Priority"), "\$where1"),
+                        params = mapOf("\$where1" to BigDecimal("2.5"))
+                    )
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `builds emptiness check as null check`() = runTest {
+        storeFilter(
+            FiberyEntityFilterData.Item.TextItem(
+                nameField,
+                FiberyEntityFilterData.Item.Condition.IS_NOT_EMPTY
+            )
+        )
+
+        loadRootList()
+
+        assertThat(api.entityRequests).isEqualTo(
+            listOf(
+                listOf(
+                    rootRequest(
+                        where = listOf("=", listOf("q/null?", listOf("App/Name")), "\$where1"),
+                        params = mapOf("\$where1" to false)
+                    )
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `builds date filter, widening date to date-time for date-time fields`() = runTest {
+        val dateTimeField = fieldSchema("App/Created", "fibery/date-time")
+        storeFilter(
+            FiberyEntityFilterData.Item.DateItem(
+                dateTimeField,
+                FiberyEntityFilterData.Item.Condition.LESS,
+                "2026-01-31"
+            )
+        )
+
+        loadRootList()
+
+        assertThat(api.entityRequests).isEqualTo(
+            listOf(
+                listOf(
+                    rootRequest(
+                        where = listOf("<", listOf("App/Created"), "\$where1"),
+                        params = mapOf("\$where1" to "2026-01-31T00:00:00.000Z")
+                    )
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `builds checkbox filter`() = runTest {
+        storeFilter(
+            FiberyEntityFilterData.Item.CheckboxItem(fieldSchema("App/Done", "fibery/bool"), true)
+        )
+
+        loadRootList()
+
+        assertThat(api.entityRequests).isEqualTo(
+            listOf(
+                listOf(
+                    rootRequest(
+                        where = listOf("=", listOf("App/Done"), "\$where1"),
+                        params = mapOf("\$where1" to true)
+                    )
+                )
+            )
+        )
+    }
+
+    private fun storeFilter(item: FiberyEntityFilterData.Item) {
+        whenever(storage.getFilter("App/Task")).thenReturn(
+            FiberyEntityFilterData(FiberyEntityFilterData.MergeType.ALL, listOf(item))
+        )
     }
 
     @Test

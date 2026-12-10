@@ -25,6 +25,7 @@ import com.krossovochkin.fiberyunofficial.domain.FiberyEntityTypeSchema
 import com.krossovochkin.fiberyunofficial.domain.FieldData
 import com.krossovochkin.fiberyunofficial.navigation.PickerFilterNavKey
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterCondition
+import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterKind
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterMergeType
 import com.krossovochkin.test.core.MainDispatcherRule
 import org.junit.Rule
@@ -36,13 +37,19 @@ class PickerFilterViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private val open = FieldData.EnumItemData(id = "open-id", title = "Open")
-    private val done = FieldData.EnumItemData(id = "done-id", title = "Done")
+    private val doneValue = FieldData.EnumItemData(id = "done-id", title = "Done")
 
     private val state = fieldSchema("App/State", "App/TaskState")
     private val priority = fieldSchema("App/Priority", "App/Priority")
     private val name = fieldSchema("App/Name", "fibery/text")
+    private val size = fieldSchema("App/Size", "fibery/decimal")
+    private val due = fieldSchema("App/Due", "fibery/date")
+    private val done = fieldSchema("App/Done", "fibery/bool")
     private val tags = fieldSchema("App/Tags", "App/Tag", isCollection = true)
-    private val schema = typeSchema("App/Task", fields = listOf(state, priority, name, tags))
+    private val schema = typeSchema(
+        "App/Task",
+        fields = listOf(state, priority, name, size, due, done, tags)
+    )
 
     private val repository = FakeFiberyApiRepository(
         typeSchemas = listOf(
@@ -53,17 +60,220 @@ class PickerFilterViewModelTest {
             typeSchema("fibery/text", isPrimitive = true)
         ),
         enumValues = mapOf(
-            "App/TaskState" to listOf(open, done),
+            "App/TaskState" to listOf(open, doneValue),
             "App/Priority" to listOf(open)
         )
     )
 
     @Test
-    fun `offers only single select fields`() {
+    fun `offers single select and primitive fields but not collections`() {
         val rows = viewModel().uiState.value.rows
 
         assertThat(rows.filterIsInstance<EmptyFilterItem>().single().fields)
-            .containsExactly(state, priority).inOrder()
+            .containsExactly(state, priority, name, size, due, done).inOrder()
+    }
+
+    @Test
+    fun `offers conditions matching the field kind`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, size)
+
+        val row = viewModel.uiState.value.rows.filterIsInstance<ValueFilterItem>().single()
+
+        assertThat(row.kind).isEqualTo(FilterKind.NUMBER)
+        assertThat(row.conditions).containsExactlyElementsIn(FilterCondition.forKind(FilterKind.NUMBER))
+        assertThat(row.conditions).doesNotContain(FilterCondition.CONTAINS)
+    }
+
+    @Test
+    fun `text filter needs a condition and a value`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, name)
+        assertThat(viewModel.uiState.value.isApplyEnabled).isFalse()
+
+        viewModel.onConditionSelected(0, FilterCondition.CONTAINS)
+        assertThat(viewModel.uiState.value.isApplyEnabled).isFalse()
+
+        viewModel.onTextChanged(0, " rel ")
+        assertThat(viewModel.uiState.value.isApplyEnabled).isTrue()
+        assertThat(applied(viewModel)?.second?.items).containsExactly(
+            FiberyEntityFilterData.Item.TextItem(
+                name,
+                FiberyEntityFilterData.Item.Condition.CONTAINS,
+                "rel"
+            )
+        )
+    }
+
+    @Test
+    fun `emptiness condition needs no value`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, name)
+        viewModel.onConditionSelected(0, FilterCondition.IS_EMPTY)
+
+        assertThat(viewModel.uiState.value.isApplyEnabled).isTrue()
+        assertThat(applied(viewModel)?.second?.items).containsExactly(
+            FiberyEntityFilterData.Item.TextItem(
+                name,
+                FiberyEntityFilterData.Item.Condition.IS_EMPTY,
+                null
+            )
+        )
+    }
+
+    @Test
+    fun `rejects a non numeric number`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, size)
+        viewModel.onConditionSelected(0, FilterCondition.GREATER)
+
+        viewModel.onTextChanged(0, "abc")
+        val row = viewModel.uiState.value.rows.filterIsInstance<ValueFilterItem>().single()
+        assertThat(row.textError).isEqualTo(ValueError.INVALID_NUMBER)
+        assertThat(viewModel.uiState.value.isApplyEnabled).isFalse()
+
+        viewModel.onTextChanged(0, "2.5")
+        assertThat(applied(viewModel)?.second?.items).containsExactly(
+            FiberyEntityFilterData.Item.NumberItem(
+                size,
+                FiberyEntityFilterData.Item.Condition.GREATER,
+                "2.5"
+            )
+        )
+    }
+
+    @Test
+    fun `validates dates`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, due)
+        viewModel.onConditionSelected(0, FilterCondition.LESS)
+
+        listOf("2026-02-30", "2026-13-01", "26-01-01", "tomorrow").forEach { input ->
+            viewModel.onTextChanged(0, input)
+            assertThat(viewModel.uiState.value.isApplyEnabled).isFalse()
+        }
+
+        viewModel.onTextChanged(0, "2024-02-29")
+        assertThat(viewModel.uiState.value.isApplyEnabled).isTrue()
+        assertThat(applied(viewModel)?.second?.items).containsExactly(
+            FiberyEntityFilterData.Item.DateItem(
+                due,
+                FiberyEntityFilterData.Item.Condition.LESS,
+                "2024-02-29"
+            )
+        )
+    }
+
+    @Test
+    fun `checkbox filter is checked or unchecked`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, done)
+        viewModel.onConditionSelected(0, FilterCondition.UNCHECKED)
+
+        assertThat(applied(viewModel)?.second?.items)
+            .containsExactly(FiberyEntityFilterData.Item.CheckboxItem(done, false))
+    }
+
+    @Test
+    fun `restores number and date filters and re-applies them`() {
+        val filter = FiberyEntityFilterData(
+            mergeType = FiberyEntityFilterData.MergeType.ANY,
+            items = listOf(
+                FiberyEntityFilterData.Item.NumberItem(
+                    size,
+                    FiberyEntityFilterData.Item.Condition.LESS_OR_EQUALS,
+                    "10"
+                ),
+                FiberyEntityFilterData.Item.DateItem(
+                    due,
+                    FiberyEntityFilterData.Item.Condition.IS_NOT_EMPTY
+                )
+            )
+        )
+        val viewModel = viewModel(filter)
+
+        assertThat(applied(viewModel)?.second).isEqualTo(filter)
+    }
+
+    @Test
+    fun `changing the condition keeps the typed text`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, name)
+        viewModel.onConditionSelected(0, FilterCondition.CONTAINS)
+        viewModel.onTextChanged(0, "rel")
+
+        viewModel.onConditionSelected(0, FilterCondition.ENDS_WITH)
+
+        val row = viewModel.uiState.value.rows.filterIsInstance<ValueFilterItem>().single()
+        assertThat(row.text).isEqualTo("rel")
+        assertThat(row.condition).isEqualTo(FilterCondition.ENDS_WITH)
+    }
+
+    @Test
+    fun `switching a row to another field kind resets it`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, name)
+        viewModel.onConditionSelected(0, FilterCondition.CONTAINS)
+        viewModel.onTextChanged(0, "rel")
+
+        viewModel.onFieldSelected(0, size)
+
+        val row = viewModel.uiState.value.rows.filterIsInstance<ValueFilterItem>().single()
+        assertThat(row.kind).isEqualTo(FilterKind.NUMBER)
+        assertThat(row.condition).isNull()
+        assertThat(row.text).isEmpty()
+    }
+
+    @Test
+    fun `mixes single select and value rows`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, state)
+        viewModel.onConditionSelected(0, FilterCondition.EQUALS)
+        viewModel.onSingleSelectValueSelected(0, open)
+        viewModel.onAddFilterClicked()
+        viewModel.onFieldSelected(1, name)
+        viewModel.onConditionSelected(1, FilterCondition.IS_NOT_EMPTY)
+
+        assertThat(viewModel.uiState.value.validFilterCount).isEqualTo(2)
+        assertThat(applied(viewModel)?.second?.items).hasSize(2)
+
+        viewModel.onDeleteClicked(1)
+        assertThat(viewModel.uiState.value.validFilterCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `ignores text for rows without a text input`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, state)
+
+        viewModel.onTextChanged(0, "x")
+        viewModel.onTextChanged(5, "x")
+
+        assertThat(viewModel.uiState.value.rows.filterIsInstance<SingleSelectFilterItem>()).hasSize(1)
+    }
+
+    @Test
+    fun `restores text and checkbox filters`() {
+        val viewModel = viewModel(
+            FiberyEntityFilterData(
+                mergeType = FiberyEntityFilterData.MergeType.ALL,
+                items = listOf(
+                    FiberyEntityFilterData.Item.TextItem(
+                        name,
+                        FiberyEntityFilterData.Item.Condition.STARTS_WITH,
+                        "Re"
+                    ),
+                    FiberyEntityFilterData.Item.CheckboxItem(done, true)
+                )
+            )
+        )
+
+        val rows = viewModel.uiState.value.rows.filterIsInstance<ValueFilterItem>()
+
+        assertThat(rows.map { it.condition })
+            .containsExactly(FilterCondition.STARTS_WITH, FilterCondition.CHECKED).inOrder()
+        assertThat(rows.first().text).isEqualTo("Re")
+        assertThat(viewModel.uiState.value.validFilterCount).isEqualTo(2)
     }
 
     @Test
@@ -88,7 +298,7 @@ class PickerFilterViewModelTest {
 
         val row = viewModel.uiState.value.rows.filterIsInstance<SingleSelectFilterItem>().single()
         assertThat(row.field).isEqualTo(state)
-        assertThat(row.values).containsExactly(open, done).inOrder()
+        assertThat(row.values).containsExactly(open, doneValue).inOrder()
         assertThat(row.showConditionError).isTrue()
         assertThat(viewModel.uiState.value.isApplyEnabled).isFalse()
     }
@@ -112,7 +322,7 @@ class PickerFilterViewModelTest {
         viewModel.onMergeTypeSelected(FilterMergeType.ANY)
         viewModel.onFieldSelected(0, state)
         viewModel.onConditionSelected(0, FilterCondition.NOT_EQUALS)
-        viewModel.onSingleSelectValueSelected(0, done)
+        viewModel.onSingleSelectValueSelected(0, doneValue)
 
         val applied = applied(viewModel)
 
@@ -125,7 +335,7 @@ class PickerFilterViewModelTest {
                     FiberyEntityFilterData.Item.SingleSelectItem(
                         field = state,
                         condition = FiberyEntityFilterData.Item.Condition.NOT_EQUALS,
-                        param = done
+                        param = doneValue
                     )
                 )
             )
@@ -160,7 +370,7 @@ class PickerFilterViewModelTest {
         assertThat(uiState.mergeType).isEqualTo(FilterMergeType.ANY)
         assertThat(row.condition).isEqualTo(FilterCondition.EQUALS)
         assertThat(row.selectedValue).isEqualTo(open)
-        assertThat(row.values).containsExactly(open, done).inOrder()
+        assertThat(row.values).containsExactly(open, doneValue).inOrder()
         assertThat(uiState.isApplyEnabled).isTrue()
     }
 

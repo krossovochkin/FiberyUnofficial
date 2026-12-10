@@ -22,6 +22,7 @@ import androidx.lifecycle.viewModelScope
 import com.krossovochkin.core.presentation.resources.NativeColor
 import com.krossovochkin.core.presentation.resources.NativeText
 import com.krossovochkin.core.presentation.ui.toolbar.ToolbarViewState
+import com.krossovochkin.fiberyunofficial.api.FiberyApiConstants
 import com.krossovochkin.fiberyunofficial.api.FiberyApiRepository
 import com.krossovochkin.fiberyunofficial.api.ignoreUnauthorized
 import com.krossovochkin.fiberyunofficial.domain.FiberyEntityFilterData
@@ -33,8 +34,10 @@ import com.krossovochkin.fiberyunofficial.pickerfilter.R
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.EmptyFilterItemData
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterCondition
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterItemData
+import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterKind
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterMergeType
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.SingleSelectFilterItemData
+import com.krossovochkin.fiberyunofficial.pickerfilter.domain.ValueFilterItemData
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -43,6 +46,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.Calendar
+import java.util.GregorianCalendar
 
 @HiltViewModel(assistedFactory = PickerFilterViewModel.Factory::class)
 class PickerFilterViewModel @AssistedInject constructor(
@@ -64,6 +69,7 @@ class PickerFilterViewModel @AssistedInject constructor(
     private var mergeType: FilterMergeType = FilterMergeType.ALL
 
     private var supportedFields = listOf<FiberyFieldSchema>()
+    private val fieldKinds = mutableMapOf<String, FilterKind>()
 
     val toolbarViewState: ToolbarViewState
         get() = ToolbarViewState(
@@ -76,29 +82,20 @@ class PickerFilterViewModel @AssistedInject constructor(
         viewModelScope.launch {
             ignoreUnauthorized {
                 supportedFields = pickerFilterArgs.entityTypeSchema.fields
-                    .filter {
-                        fiberyApiRepository.getTypeSchema(it.type).meta.isEnum &&
-                            !it.meta.isCollection
+                    .filter { field ->
+                        val kind = resolveKind(field)
+                        if (kind != null) {
+                            fieldKinds[field.name] = kind
+                        }
+                        kind != null
                     }
 
                 pickerFilterArgs.filter?.let { filter ->
                     mergeType = FilterMergeType.fromMergeType(filter.mergeType)
                     rows.clear()
                     rows.addAll(
-                        filter.items.mapNotNull { item ->
-                            if (item is FiberyEntityFilterData.Item.SingleSelectItem) {
-                                RowEntry(
-                                    id = nextId++,
-                                    data = SingleSelectFilterItemData(
-                                        field = item.field,
-                                        condition = FilterCondition.fromCondition(item.condition),
-                                        items = fiberyApiRepository.getEnumValues(item.field.type),
-                                        selectedItem = item.param
-                                    )
-                                )
-                            } else {
-                                null
-                            }
+                        filter.items.map { item ->
+                            RowEntry(id = nextId++, data = item.toRowData())
                         }
                     )
                 }
@@ -129,6 +126,14 @@ class PickerFilterViewModel @AssistedInject constructor(
             return
         }
 
+        val kind = fieldKinds[field.name] ?: return
+        if (kind != FilterKind.SINGLE_SELECT) {
+            val entry = rows.getOrNull(position) ?: return
+            entry.data = ValueFilterItemData(field = field, kind = kind, condition = null)
+            refresh()
+            return
+        }
+
         viewModelScope.launch {
             ignoreUnauthorized {
                 val values = fiberyApiRepository.getEnumValues(field.type)
@@ -146,8 +151,18 @@ class PickerFilterViewModel @AssistedInject constructor(
 
     fun onConditionSelected(position: Int, condition: FilterCondition?) {
         val entry = rows.getOrNull(position) ?: return
-        val item = entry.data as? SingleSelectFilterItemData ?: return
-        entry.data = item.copy(condition = condition)
+        when (val item = entry.data) {
+            is SingleSelectFilterItemData -> entry.data = item.copy(condition = condition)
+            is ValueFilterItemData -> entry.data = item.copy(condition = condition)
+            else -> return
+        }
+        refresh()
+    }
+
+    fun onTextChanged(position: Int, text: String) {
+        val entry = rows.getOrNull(position) ?: return
+        val item = entry.data as? ValueFilterItemData ?: return
+        entry.data = item.copy(text = text)
         refresh()
     }
 
@@ -178,17 +193,18 @@ class PickerFilterViewModel @AssistedInject constructor(
         val filter = FiberyEntityFilterData(
             mergeType = mergeType.value,
             items = rows.mapNotNull { entry ->
-                val item = entry.data
-                if (item is SingleSelectFilterItemData) {
-                    val condition = item.condition?.value ?: return@mapNotNull null
-                    val param = item.selectedItem ?: return@mapNotNull null
-                    FiberyEntityFilterData.Item.SingleSelectItem(
-                        field = item.field,
-                        condition = condition,
-                        param = param
-                    )
-                } else {
-                    null
+                when (val item = entry.data) {
+                    is SingleSelectFilterItemData -> {
+                        val condition = item.condition?.value ?: return@mapNotNull null
+                        val param = item.selectedItem ?: return@mapNotNull null
+                        FiberyEntityFilterData.Item.SingleSelectItem(
+                            field = item.field,
+                            condition = condition,
+                            param = param
+                        )
+                    }
+                    is ValueFilterItemData -> item.toDomainItem()
+                    else -> null
                 }
             }
         )
@@ -206,12 +222,27 @@ class PickerFilterViewModel @AssistedInject constructor(
                         order = order,
                         fields = supportedFields,
                         field = data.field,
-                        conditions = FilterCondition.entries.toList(),
+                        conditions = FilterCondition.forKind(FilterKind.SINGLE_SELECT),
                         condition = data.condition,
                         values = data.items,
                         selectedValue = data.selectedItem,
                         showConditionError = data.condition == null,
                         showValueError = data.condition != null && data.selectedItem == null,
+                    )
+                }
+                is ValueFilterItemData -> {
+                    order++
+                    ValueFilterItem(
+                        key = entry.id,
+                        order = order,
+                        fields = supportedFields,
+                        field = data.field,
+                        kind = data.kind,
+                        conditions = FilterCondition.forKind(data.kind),
+                        condition = data.condition,
+                        text = data.text,
+                        showConditionError = data.condition == null,
+                        textError = data.textError(),
                     )
                 }
                 else -> {
@@ -224,10 +255,13 @@ class PickerFilterViewModel @AssistedInject constructor(
         }
 
         val selectedRows = uiRows.filterIsInstance<SingleSelectFilterItem>()
-        val validCount = selectedRows.count { it.condition != null && it.selectedValue != null }
+        val valueRows = uiRows.filterIsInstance<ValueFilterItem>()
+        val validCount = selectedRows.count { it.condition != null && it.selectedValue != null } +
+            valueRows.count { it.isComplete() }
         // Untouched empty slots are just the add affordance and never block;
         // only half-filled rows (missing condition or value) do.
-        val hasIncomplete = selectedRows.any { it.condition == null || it.selectedValue == null }
+        val hasIncomplete = selectedRows.any { it.condition == null || it.selectedValue == null } ||
+            valueRows.any { !it.isComplete() }
 
         _uiState.value = PickerFilterUiState(
             mergeType = mergeType,
@@ -238,6 +272,111 @@ class PickerFilterViewModel @AssistedInject constructor(
         )
     }
 
+    private suspend fun resolveKind(field: FiberyFieldSchema): FilterKind? {
+        if (field.meta.isCollection) return null
+        return when (field.type) {
+            FiberyApiConstants.FieldType.TEXT.value,
+            FiberyApiConstants.FieldType.URL.value,
+            FiberyApiConstants.FieldType.EMAIL.value -> FilterKind.TEXT
+
+            FiberyApiConstants.FieldType.NUMBER_INT.value,
+            FiberyApiConstants.FieldType.NUMBER_DECIMAL.value -> FilterKind.NUMBER
+
+            FiberyApiConstants.FieldType.DATE.value,
+            FiberyApiConstants.FieldType.DATE_TIME.value -> FilterKind.DATE
+
+            FiberyApiConstants.FieldType.CHECKBOX.value -> FilterKind.CHECKBOX
+
+            else -> if (fiberyApiRepository.getTypeSchema(field.type).meta.isEnum) {
+                FilterKind.SINGLE_SELECT
+            } else {
+                null
+            }
+        }
+    }
+
+    private suspend fun FiberyEntityFilterData.Item.toRowData(): FilterItemData {
+        return when (this) {
+            is FiberyEntityFilterData.Item.SingleSelectItem -> SingleSelectFilterItemData(
+                field = field,
+                condition = FilterCondition.fromCondition(condition),
+                items = fiberyApiRepository.getEnumValues(field.type),
+                selectedItem = param
+            )
+            is FiberyEntityFilterData.Item.TextItem ->
+                ValueFilterItemData(
+                    field,
+                    FilterKind.TEXT,
+                    FilterCondition.fromCondition(condition),
+                    param.orEmpty()
+                )
+            is FiberyEntityFilterData.Item.NumberItem ->
+                ValueFilterItemData(
+                    field,
+                    FilterKind.NUMBER,
+                    FilterCondition.fromCondition(condition),
+                    param.orEmpty()
+                )
+            is FiberyEntityFilterData.Item.DateItem ->
+                ValueFilterItemData(
+                    field,
+                    FilterKind.DATE,
+                    FilterCondition.fromCondition(condition),
+                    param.orEmpty()
+                )
+            is FiberyEntityFilterData.Item.CheckboxItem ->
+                ValueFilterItemData(
+                    field,
+                    FilterKind.CHECKBOX,
+                    if (param) FilterCondition.CHECKED else FilterCondition.UNCHECKED
+                )
+        }
+    }
+
+    private fun ValueFilterItemData.toDomainItem(): FiberyEntityFilterData.Item? {
+        val condition = condition ?: return null
+        if (textError() != null) return null
+        val value = if (condition.isValueless) null else text.trim()
+        return when (kind) {
+            FilterKind.TEXT ->
+                FiberyEntityFilterData.Item.TextItem(field, condition.value, value)
+            FilterKind.NUMBER ->
+                FiberyEntityFilterData.Item.NumberItem(field, condition.value, value)
+            FilterKind.DATE ->
+                FiberyEntityFilterData.Item.DateItem(field, condition.value, value)
+            FilterKind.CHECKBOX ->
+                FiberyEntityFilterData.Item.CheckboxItem(field, condition == FilterCondition.CHECKED)
+            FilterKind.SINGLE_SELECT -> null
+        }
+    }
+
+    /** Null when no input is needed or the input is acceptable (or no condition is chosen yet). */
+    private fun ValueFilterItemData.textError(): ValueError? {
+        val condition = condition ?: return null
+        if (condition.isValueless) return null
+        val value = text.trim()
+        return when {
+            value.isEmpty() -> ValueError.REQUIRED
+            kind == FilterKind.NUMBER && value.toBigDecimalOrNull() == null ->
+                ValueError.INVALID_NUMBER
+            kind == FilterKind.DATE && !value.isValidDate() -> ValueError.INVALID_DATE
+            else -> null
+        }
+    }
+
+    private fun String.isValidDate(): Boolean {
+        val match = DATE_REGEX.matchEntire(this) ?: return false
+        val (year, month, day) = match.destructured.toList().map { it.toInt() }
+        if (month !in 1..MONTHS) return false
+        val calendar = GregorianCalendar(year, month - 1, 1)
+        val daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
+        return day in 1..daysInMonth
+    }
+
+    private fun ValueFilterItem.isComplete(): Boolean {
+        return condition != null && textError == null
+    }
+
     @AssistedFactory
     interface Factory {
         fun create(
@@ -245,3 +384,6 @@ class PickerFilterViewModel @AssistedInject constructor(
         ): PickerFilterViewModel
     }
 }
+
+private val DATE_REGEX = Regex("""(\d{4})-(\d{2})-(\d{2})""")
+private const val MONTHS = 12

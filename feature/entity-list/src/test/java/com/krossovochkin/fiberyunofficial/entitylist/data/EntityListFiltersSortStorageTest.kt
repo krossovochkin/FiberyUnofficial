@@ -67,6 +67,42 @@ class EntityListFiltersSortStorageTest {
     }
 
     @Test
+    fun `restores every kind of filter item`() {
+        val everyKind = FiberyEntityFilterData(
+            mergeType = FiberyEntityFilterData.MergeType.ALL,
+            items = listOf(
+                FiberyEntityFilterData.Item.TextItem(
+                    fieldSchema("App/Name", "fibery/text"),
+                    FiberyEntityFilterData.Item.Condition.CONTAINS,
+                    "rel"
+                ),
+                FiberyEntityFilterData.Item.NumberItem(
+                    fieldSchema("App/Size", "fibery/decimal"),
+                    FiberyEntityFilterData.Item.Condition.LESS_OR_EQUALS,
+                    "2.5"
+                ),
+                FiberyEntityFilterData.Item.DateItem(
+                    fieldSchema("App/Due", "fibery/date"),
+                    FiberyEntityFilterData.Item.Condition.GREATER,
+                    "2026-01-31"
+                ),
+                FiberyEntityFilterData.Item.TextItem(
+                    fieldSchema("App/Note", "fibery/text"),
+                    FiberyEntityFilterData.Item.Condition.IS_EMPTY
+                ),
+                FiberyEntityFilterData.Item.CheckboxItem(
+                    fieldSchema("App/Done", "fibery/bool"),
+                    true
+                )
+            )
+        )
+
+        storage().setFilter("App/Task", everyKind)
+
+        assertThat(storage().getFilter("App/Task")).isEqualTo(everyKind)
+    }
+
+    @Test
     fun `restores sort saved by a previous instance`() {
         storage().setSort("App/Task", sort)
 
