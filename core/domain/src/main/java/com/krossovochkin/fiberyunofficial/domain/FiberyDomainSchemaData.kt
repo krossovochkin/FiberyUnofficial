@@ -110,6 +110,7 @@ data class FiberyEntityFilterData(
         @Serializable
         enum class Type {
             SINGLE_SELECT,
+            MULTI_SELECT,
             TEXT,
             NUMBER,
             DATE,
@@ -132,6 +133,8 @@ data class FiberyEntityFilterData(
             NOT_EQUALS_IGNORING_CASE("q/not-equals-ignoring-case?"),
             STARTS_WITH("q/starts-with-ignoring-case?"),
             ENDS_WITH("q/ends-with-ignoring-case?"),
+            IN("q/in"),
+            NOT_IN("q/not-in"),
             IS_EMPTY("q/null?"),
             IS_NOT_EMPTY("q/null?")
         }
@@ -144,6 +147,20 @@ data class FiberyEntityFilterData(
             override val condition: Condition,
             val param: FieldData.EnumItemData
         ) : Item(Type.SINGLE_SELECT)
+
+        /**
+         * Select fields matched against several values: [Condition.IN] (any of) or
+         * [Condition.NOT_IN] (none of). Used for multi-select (collection) fields and for
+         * single-select fields with several values.
+         */
+        @Serializable
+        @SerialName("MULTI_SELECT")
+        @Parcelize
+        data class MultiSelectItem(
+            override val field: FiberyFieldSchema,
+            override val condition: Condition,
+            val params: List<FieldData.EnumItemData>
+        ) : Item(Type.MULTI_SELECT)
 
         /** Text, url and email fields. [param] is null for [Condition.IS_EMPTY]/[Condition.IS_NOT_EMPTY]. */
         @Serializable

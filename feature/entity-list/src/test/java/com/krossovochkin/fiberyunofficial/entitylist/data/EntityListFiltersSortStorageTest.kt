@@ -93,6 +93,11 @@ class EntityListFiltersSortStorageTest {
                 FiberyEntityFilterData.Item.CheckboxItem(
                     fieldSchema("App/Done", "fibery/bool"),
                     true
+                ),
+                FiberyEntityFilterData.Item.MultiSelectItem(
+                    fieldSchema("App/Tags", "App/Tag", isCollection = true),
+                    FiberyEntityFilterData.Item.Condition.NOT_IN,
+                    listOf(FieldData.EnumItemData(id = "1", title = "Red"))
                 )
             )
         )

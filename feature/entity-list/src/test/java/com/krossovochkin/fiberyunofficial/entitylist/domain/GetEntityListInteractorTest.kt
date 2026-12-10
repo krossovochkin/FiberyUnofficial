@@ -146,6 +146,33 @@ class GetEntityListInteractorTest {
     }
 
     @Test
+    fun `builds multi-select filter with q-in and titles`() = runTest {
+        storeFilter(
+            FiberyEntityFilterData.Item.MultiSelectItem(
+                fieldSchema("App/Tags", "App/Tag", isCollection = true),
+                FiberyEntityFilterData.Item.Condition.IN,
+                listOf(
+                    FieldData.EnumItemData(id = "1", title = "Red"),
+                    FieldData.EnumItemData(id = "2", title = "Blue")
+                )
+            )
+        )
+
+        loadRootList()
+
+        assertThat(api.entityRequests).isEqualTo(
+            listOf(
+                listOf(
+                    rootRequest(
+                        where = listOf("q/in", listOf("App/Tags", "enum/name"), "\$where1"),
+                        params = mapOf("\$where1" to listOf("Red", "Blue"))
+                    )
+                )
+            )
+        )
+    }
+
+    @Test
     fun `builds number filter with numeric param`() = runTest {
         storeFilter(
             FiberyEntityFilterData.Item.NumberItem(
