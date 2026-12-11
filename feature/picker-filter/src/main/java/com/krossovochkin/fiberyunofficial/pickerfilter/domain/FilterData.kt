@@ -45,6 +45,7 @@ enum class FilterMergeType(
 
 enum class FilterKind {
     SINGLE_SELECT,
+    MULTI_SELECT,
     TEXT,
     NUMBER,
     DATE,
@@ -86,6 +87,8 @@ enum class FilterCondition(
         FiberyEntityFilterData.Item.Condition.STARTS_WITH
     ),
     ENDS_WITH(R.string.picker_filter_ends_with, FiberyEntityFilterData.Item.Condition.ENDS_WITH),
+    IN(R.string.picker_filter_in, FiberyEntityFilterData.Item.Condition.IN),
+    NOT_IN(R.string.picker_filter_not_in, FiberyEntityFilterData.Item.Condition.NOT_IN),
     IS_EMPTY(R.string.picker_filter_is_empty, FiberyEntityFilterData.Item.Condition.IS_EMPTY),
     IS_NOT_EMPTY(
         R.string.picker_filter_is_not_empty,
@@ -97,6 +100,10 @@ enum class FilterCondition(
     UNCHECKED(R.string.picker_filter_unchecked, FiberyEntityFilterData.Item.Condition.EQUALS)
 
     ;
+
+    /** Whether the condition takes several selected values. */
+    val isMultiValue: Boolean
+        get() = this == IN || this == NOT_IN
 
     /** Whether the condition needs no user-entered value. */
     val isValueless: Boolean
@@ -110,7 +117,8 @@ enum class FilterCondition(
 
         fun forKind(kind: FilterKind): List<FilterCondition> {
             return when (kind) {
-                FilterKind.SINGLE_SELECT -> listOf(EQUALS, NOT_EQUALS)
+                FilterKind.SINGLE_SELECT -> listOf(EQUALS, NOT_EQUALS, IN, NOT_IN)
+                FilterKind.MULTI_SELECT -> listOf(IN, NOT_IN)
                 FilterKind.TEXT -> listOf(
                     CONTAINS,
                     NOT_CONTAINS,
@@ -145,8 +153,17 @@ data class SingleSelectFilterItemData(
     val field: FiberyFieldSchema,
     val condition: FilterCondition?,
     val items: List<FieldData.EnumItemData>,
-    val selectedItem: FieldData.EnumItemData?
-) : FilterItemData
+    val selectedItem: FieldData.EnumItemData?,
+    /** Selection for multi-value conditions ([FilterCondition.isMultiValue]). */
+    val selectedItems: List<FieldData.EnumItemData> = emptyList(),
+    /** [FilterKind.SINGLE_SELECT] or [FilterKind.MULTI_SELECT] (collection field). */
+    val kind: FilterKind = FilterKind.SINGLE_SELECT
+) : FilterItemData {
+
+    /** Whether the row has the value its condition requires. */
+    val hasValue: Boolean
+        get() = if (condition?.isMultiValue == true) selectedItems.isNotEmpty() else selectedItem != null
+}
 
 /** Text, number, date and checkbox rows; [text] is the raw user input. */
 data class ValueFilterItemData(

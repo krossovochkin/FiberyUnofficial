@@ -47,6 +47,9 @@ data class SingleSelectFilterItem(
     val selectedValue: FieldData.EnumItemData?,
     val showConditionError: Boolean,
     val showValueError: Boolean,
+    /** Selection used instead of [selectedValue] when [isMultiValue]. */
+    val selectedValues: List<FieldData.EnumItemData> = emptyList(),
+    val isMultiValue: Boolean = false,
 ) : ListItem
 
 data class ValueFilterItem(

@@ -202,6 +202,12 @@ class GetEntityListInteractor @Inject constructor(
                 param
             )
 
+            is FiberyEntityFilterData.Item.MultiSelectItem -> listOf(
+                condition.value,
+                listOf(field.name, FiberyApiConstants.Field.ENUM_NAME.value),
+                param
+            )
+
             is FiberyEntityFilterData.Item.CheckboxItem -> listOf(condition.value, path, param)
 
             is FiberyEntityFilterData.Item.TextItem,
@@ -231,6 +237,7 @@ class GetEntityListInteractor @Inject constructor(
     private fun FiberyEntityFilterData.Item.toParamValue(): Any {
         return when (this) {
             is FiberyEntityFilterData.Item.SingleSelectItem -> param.title
+            is FiberyEntityFilterData.Item.MultiSelectItem -> params.map { it.title }
             is FiberyEntityFilterData.Item.CheckboxItem -> param
             is FiberyEntityFilterData.Item.TextItem ->
                 emptinessParam(condition) ?: requireNotNull(param) { "text value is missing" }

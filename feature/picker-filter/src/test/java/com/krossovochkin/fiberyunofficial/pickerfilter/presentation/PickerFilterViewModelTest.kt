@@ -61,16 +61,17 @@ class PickerFilterViewModelTest {
         ),
         enumValues = mapOf(
             "App/TaskState" to listOf(open, doneValue),
-            "App/Priority" to listOf(open)
+            "App/Priority" to listOf(open),
+            "App/Tag" to listOf(open, doneValue)
         )
     )
 
     @Test
-    fun `offers single select and primitive fields but not collections`() {
+    fun `offers select, multi-select and primitive fields`() {
         val rows = viewModel().uiState.value.rows
 
         assertThat(rows.filterIsInstance<EmptyFilterItem>().single().fields)
-            .containsExactly(state, priority, name, size, due, done).inOrder()
+            .containsExactly(state, priority, name, size, due, done, tags).inOrder()
     }
 
     @Test
@@ -250,6 +251,119 @@ class PickerFilterViewModelTest {
         viewModel.onTextChanged(5, "x")
 
         assertThat(viewModel.uiState.value.rows.filterIsInstance<SingleSelectFilterItem>()).hasSize(1)
+    }
+
+    @Test
+    fun `multi-select field only offers any of and none of`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, tags)
+
+        val row = viewModel.uiState.value.rows.filterIsInstance<SingleSelectFilterItem>().single()
+
+        assertThat(row.conditions).containsExactly(FilterCondition.IN, FilterCondition.NOT_IN).inOrder()
+        assertThat(row.values).containsExactly(open, doneValue).inOrder()
+    }
+
+    @Test
+    fun `multi-value row needs at least one value and toggles values`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, tags)
+        viewModel.onConditionSelected(0, FilterCondition.IN)
+        assertThat(viewModel.uiState.value.isApplyEnabled).isFalse()
+
+        viewModel.onValueToggled(0, open)
+        viewModel.onValueToggled(0, doneValue)
+        assertThat(applied(viewModel)?.second?.items).containsExactly(
+            FiberyEntityFilterData.Item.MultiSelectItem(
+                tags,
+                FiberyEntityFilterData.Item.Condition.IN,
+                listOf(open, doneValue)
+            )
+        )
+
+        viewModel.onValueToggled(0, open)
+        val row = viewModel.uiState.value.rows.filterIsInstance<SingleSelectFilterItem>().single()
+        assertThat(row.selectedValues).containsExactly(doneValue)
+        assertThat(row.isMultiValue).isTrue()
+
+        viewModel.onValueToggled(0, doneValue)
+        assertThat(viewModel.uiState.value.isApplyEnabled).isFalse()
+    }
+
+    @Test
+    fun `single-select field can match any of several values`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, state)
+        viewModel.onConditionSelected(0, FilterCondition.NOT_IN)
+        viewModel.onValueToggled(0, open)
+
+        assertThat(applied(viewModel)?.second?.items).containsExactly(
+            FiberyEntityFilterData.Item.MultiSelectItem(
+                state,
+                FiberyEntityFilterData.Item.Condition.NOT_IN,
+                listOf(open)
+            )
+        )
+    }
+
+    @Test
+    fun `switching between single and multi value conditions keeps the pick`() {
+        val viewModel = viewModel()
+        viewModel.onFieldSelected(0, state)
+        viewModel.onConditionSelected(0, FilterCondition.EQUALS)
+        viewModel.onSingleSelectValueSelected(0, open)
+
+        viewModel.onConditionSelected(0, FilterCondition.IN)
+        var row = viewModel.uiState.value.rows.filterIsInstance<SingleSelectFilterItem>().single()
+        assertThat(row.selectedValues).containsExactly(open)
+
+        viewModel.onValueToggled(0, doneValue)
+        viewModel.onConditionSelected(0, FilterCondition.NOT_EQUALS)
+        row = viewModel.uiState.value.rows.filterIsInstance<SingleSelectFilterItem>().single()
+        assertThat(row.selectedValue).isEqualTo(open)
+        assertThat(applied(viewModel)?.second?.items).containsExactly(
+            FiberyEntityFilterData.Item.SingleSelectItem(
+                state,
+                FiberyEntityFilterData.Item.Condition.NOT_EQUALS,
+                open
+            )
+        )
+    }
+
+    @Test
+    fun `restores multi-select filters`() {
+        val filter = FiberyEntityFilterData(
+            mergeType = FiberyEntityFilterData.MergeType.ALL,
+            items = listOf(
+                FiberyEntityFilterData.Item.MultiSelectItem(
+                    tags,
+                    FiberyEntityFilterData.Item.Condition.IN,
+                    listOf(open)
+                ),
+                FiberyEntityFilterData.Item.MultiSelectItem(
+                    state,
+                    FiberyEntityFilterData.Item.Condition.NOT_IN,
+                    listOf(doneValue)
+                )
+            )
+        )
+        val viewModel = viewModel(filter)
+
+        val rows = viewModel.uiState.value.rows.filterIsInstance<SingleSelectFilterItem>()
+
+        assertThat(rows.map { it.selectedValues }).containsExactly(listOf(open), listOf(doneValue)).inOrder()
+        assertThat(rows.map { it.conditions.size }).containsExactly(2, 4).inOrder()
+        assertThat(applied(viewModel)?.second).isEqualTo(filter)
+    }
+
+    @Test
+    fun `toggling a value on a non select row does nothing`() {
+        val viewModel = viewModel()
+
+        viewModel.onValueToggled(0, open)
+        viewModel.onValueToggled(7, open)
+
+        assertThat(viewModel.uiState.value.validFilterCount).isEqualTo(0)
     }
 
     @Test

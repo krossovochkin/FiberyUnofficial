@@ -41,6 +41,8 @@ class EntityListFiltersSortStorage @Inject constructor(
             mapOf(
                 FiberyEntityFilterData.Item.SingleSelectItem::class.java to
                     FiberyEntityFilterData.Item.Type.SINGLE_SELECT.name,
+                FiberyEntityFilterData.Item.MultiSelectItem::class.java to
+                    FiberyEntityFilterData.Item.Type.MULTI_SELECT.name,
                 FiberyEntityFilterData.Item.TextItem::class.java to
                     FiberyEntityFilterData.Item.Type.TEXT.name,
                 FiberyEntityFilterData.Item.NumberItem::class.java to

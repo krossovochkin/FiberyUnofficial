@@ -6,6 +6,8 @@
     <string name="picker_filter_any">any</string>
     <string name="picker_filter_equals">is</string>
     <string name="picker_filter_not_equals">is not</string>
+    <string name="picker_filter_in">is any of</string>
+    <string name="picker_filter_not_in">is none of</string>
     <string name="picker_filter_less">&lt;</string>
     <string name="picker_filter_less_or_equals">&lt;=</string>
     <string name="picker_filter_greater">&gt;</string>

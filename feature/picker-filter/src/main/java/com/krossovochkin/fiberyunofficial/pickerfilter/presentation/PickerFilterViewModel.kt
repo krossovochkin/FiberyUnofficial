@@ -127,7 +127,7 @@ class PickerFilterViewModel @AssistedInject constructor(
         }
 
         val kind = fieldKinds[field.name] ?: return
-        if (kind != FilterKind.SINGLE_SELECT) {
+        if (kind != FilterKind.SINGLE_SELECT && kind != FilterKind.MULTI_SELECT) {
             val entry = rows.getOrNull(position) ?: return
             entry.data = ValueFilterItemData(field = field, kind = kind, condition = null)
             refresh()
@@ -142,7 +142,8 @@ class PickerFilterViewModel @AssistedInject constructor(
                     field = field,
                     condition = null,
                     items = values,
-                    selectedItem = null
+                    selectedItem = null,
+                    kind = kind
                 )
                 refresh()
             }
@@ -152,7 +153,7 @@ class PickerFilterViewModel @AssistedInject constructor(
     fun onConditionSelected(position: Int, condition: FilterCondition?) {
         val entry = rows.getOrNull(position) ?: return
         when (val item = entry.data) {
-            is SingleSelectFilterItemData -> entry.data = item.copy(condition = condition)
+            is SingleSelectFilterItemData -> entry.data = item.withCondition(condition)
             is ValueFilterItemData -> entry.data = item.copy(condition = condition)
             else -> return
         }
@@ -170,6 +171,19 @@ class PickerFilterViewModel @AssistedInject constructor(
         val entry = rows.getOrNull(position) ?: return
         val item = entry.data as? SingleSelectFilterItemData ?: return
         entry.data = item.copy(selectedItem = value)
+        refresh()
+    }
+
+    /** Toggles [value] in the selection of a multi-value row (any of / none of). */
+    fun onValueToggled(position: Int, value: FieldData.EnumItemData) {
+        val entry = rows.getOrNull(position) ?: return
+        val item = entry.data as? SingleSelectFilterItemData ?: return
+        val selected = if (item.selectedItems.any { it.id == value.id }) {
+            item.selectedItems.filterNot { it.id == value.id }
+        } else {
+            item.selectedItems + value
+        }
+        entry.data = item.copy(selectedItems = selected)
         refresh()
     }
 
@@ -194,15 +208,7 @@ class PickerFilterViewModel @AssistedInject constructor(
             mergeType = mergeType.value,
             items = rows.mapNotNull { entry ->
                 when (val item = entry.data) {
-                    is SingleSelectFilterItemData -> {
-                        val condition = item.condition?.value ?: return@mapNotNull null
-                        val param = item.selectedItem ?: return@mapNotNull null
-                        FiberyEntityFilterData.Item.SingleSelectItem(
-                            field = item.field,
-                            condition = condition,
-                            param = param
-                        )
-                    }
+                    is SingleSelectFilterItemData -> item.toDomainItem()
                     is ValueFilterItemData -> item.toDomainItem()
                     else -> null
                 }
@@ -222,12 +228,14 @@ class PickerFilterViewModel @AssistedInject constructor(
                         order = order,
                         fields = supportedFields,
                         field = data.field,
-                        conditions = FilterCondition.forKind(FilterKind.SINGLE_SELECT),
+                        conditions = FilterCondition.forKind(data.kind),
                         condition = data.condition,
                         values = data.items,
                         selectedValue = data.selectedItem,
                         showConditionError = data.condition == null,
-                        showValueError = data.condition != null && data.selectedItem == null,
+                        showValueError = data.condition != null && !data.hasValue,
+                        selectedValues = data.selectedItems,
+                        isMultiValue = data.condition?.isMultiValue == true,
                     )
                 }
                 is ValueFilterItemData -> {
@@ -256,11 +264,10 @@ class PickerFilterViewModel @AssistedInject constructor(
 
         val selectedRows = uiRows.filterIsInstance<SingleSelectFilterItem>()
         val valueRows = uiRows.filterIsInstance<ValueFilterItem>()
-        val validCount = selectedRows.count { it.condition != null && it.selectedValue != null } +
-            valueRows.count { it.isComplete() }
+        val validCount = selectedRows.count { it.isComplete() } + valueRows.count { it.isComplete() }
         // Untouched empty slots are just the add affordance and never block;
         // only half-filled rows (missing condition or value) do.
-        val hasIncomplete = selectedRows.any { it.condition == null || it.selectedValue == null } ||
+        val hasIncomplete = selectedRows.any { !it.isComplete() } ||
             valueRows.any { !it.isComplete() }
 
         _uiState.value = PickerFilterUiState(
@@ -273,8 +280,7 @@ class PickerFilterViewModel @AssistedInject constructor(
     }
 
     private suspend fun resolveKind(field: FiberyFieldSchema): FilterKind? {
-        if (field.meta.isCollection) return null
-        return when (field.type) {
+        val primitive = when (field.type) {
             FiberyApiConstants.FieldType.TEXT.value,
             FiberyApiConstants.FieldType.URL.value,
             FiberyApiConstants.FieldType.EMAIL.value -> FilterKind.TEXT
@@ -287,11 +293,13 @@ class PickerFilterViewModel @AssistedInject constructor(
 
             FiberyApiConstants.FieldType.CHECKBOX.value -> FilterKind.CHECKBOX
 
-            else -> if (fiberyApiRepository.getTypeSchema(field.type).meta.isEnum) {
-                FilterKind.SINGLE_SELECT
-            } else {
-                null
-            }
+            else -> null
+        }
+        return when {
+            primitive != null -> primitive.takeUnless { field.meta.isCollection }
+            !fiberyApiRepository.getTypeSchema(field.type).meta.isEnum -> null
+            field.meta.isCollection -> FilterKind.MULTI_SELECT
+            else -> FilterKind.SINGLE_SELECT
         }
     }
 
@@ -302,6 +310,14 @@ class PickerFilterViewModel @AssistedInject constructor(
                 condition = FilterCondition.fromCondition(condition),
                 items = fiberyApiRepository.getEnumValues(field.type),
                 selectedItem = param
+            )
+            is FiberyEntityFilterData.Item.MultiSelectItem -> SingleSelectFilterItemData(
+                field = field,
+                condition = FilterCondition.fromCondition(condition),
+                items = fiberyApiRepository.getEnumValues(field.type),
+                selectedItem = null,
+                selectedItems = params,
+                kind = if (field.meta.isCollection) FilterKind.MULTI_SELECT else FilterKind.SINGLE_SELECT
             )
             is FiberyEntityFilterData.Item.TextItem ->
                 ValueFilterItemData(
@@ -346,7 +362,7 @@ class PickerFilterViewModel @AssistedInject constructor(
                 FiberyEntityFilterData.Item.DateItem(field, condition.value, value)
             FilterKind.CHECKBOX ->
                 FiberyEntityFilterData.Item.CheckboxItem(field, condition == FilterCondition.CHECKED)
-            FilterKind.SINGLE_SELECT -> null
+            FilterKind.SINGLE_SELECT, FilterKind.MULTI_SELECT -> null
         }
     }
 
@@ -371,6 +387,33 @@ class PickerFilterViewModel @AssistedInject constructor(
         val calendar = GregorianCalendar(year, month - 1, 1)
         val daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
         return day in 1..daysInMonth
+    }
+
+    private fun SingleSelectFilterItem.isComplete(): Boolean {
+        return condition != null && !showValueError
+    }
+
+    /** Keeps the user's pick when switching between single-value and multi-value conditions. */
+    private fun SingleSelectFilterItemData.withCondition(
+        newCondition: FilterCondition?
+    ): SingleSelectFilterItemData {
+        return when {
+            newCondition?.isMultiValue == true && selectedItems.isEmpty() && selectedItem != null ->
+                copy(condition = newCondition, selectedItems = listOf(selectedItem))
+            newCondition?.isMultiValue == false && selectedItem == null ->
+                copy(condition = newCondition, selectedItem = selectedItems.firstOrNull())
+            else -> copy(condition = newCondition)
+        }
+    }
+
+    private fun SingleSelectFilterItemData.toDomainItem(): FiberyEntityFilterData.Item? {
+        val condition = condition ?: return null
+        if (!hasValue) return null
+        return if (condition.isMultiValue) {
+            FiberyEntityFilterData.Item.MultiSelectItem(field, condition.value, selectedItems)
+        } else {
+            selectedItem?.let { FiberyEntityFilterData.Item.SingleSelectItem(field, condition.value, it) }
+        }
     }
 
     private fun ValueFilterItem.isComplete(): Boolean {

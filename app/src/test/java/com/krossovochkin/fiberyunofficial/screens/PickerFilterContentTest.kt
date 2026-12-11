@@ -33,6 +33,7 @@ import com.krossovochkin.core.presentation.resources.NativeColor
 import com.krossovochkin.core.presentation.resources.NativeText
 import com.krossovochkin.core.presentation.ui.toolbar.ToolbarViewState
 import com.krossovochkin.fiberyfunofficial.test.domain.fieldSchema
+import com.krossovochkin.fiberyunofficial.domain.FieldData
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterCondition
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterKind
 import com.krossovochkin.fiberyunofficial.pickerfilter.domain.FilterMergeType
@@ -40,10 +41,12 @@ import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.AddFilterIte
 import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.FilterMergeTypeItem
 import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.PickerFilterContent
 import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.PickerFilterUiState
+import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.SingleSelectFilterItem
 import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.VALUE_INPUT_TEST_TAG
 import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.ValueError
 import com.krossovochkin.fiberyunofficial.pickerfilter.presentation.ValueFilterItem
 import com.krossovochkin.fiberyunofficial.ui.FiberyTheme
+import com.krossovochkin.fiberyunofficial.ui.list.ListItem
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,6 +66,7 @@ class PickerFilterContentTest {
     private var condition: Pair<Int, FilterCondition?>? = null
     private var deleted: Int? = null
     private var applyClicks = 0
+    private var toggled: Pair<Int, FieldData.EnumItemData>? = null
 
     private fun row(
         kind: FilterKind = FilterKind.TEXT,
@@ -82,7 +86,7 @@ class PickerFilterContentTest {
         textError = textError
     )
 
-    private fun setContent(item: ValueFilterItem, isApplyEnabled: Boolean = true) {
+    private fun setContent(item: ListItem, isApplyEnabled: Boolean = true) {
         composeRule.setContent {
             FiberyTheme {
                 PickerFilterContent(
@@ -105,7 +109,8 @@ class PickerFilterContentTest {
                     onDeleteClicked = { deleted = it },
                     onAddFilterClicked = {},
                     onApply = { applyClicks++ },
-                    onTextChanged = { position, text -> typed = position to text }
+                    onTextChanged = { position, text -> typed = position to text },
+                    onValueToggled = { position, value -> toggled = position to value }
                 )
             }
         }
@@ -158,6 +163,33 @@ class PickerFilterContentTest {
         setContent(row(FilterKind.DATE, FilterCondition.LESS, "x", ValueError.INVALID_DATE))
 
         composeRule.onNodeWithText("Use format yyyy-MM-dd").assertIsDisplayed()
+    }
+
+    @Test
+    fun `multi-value row shows the selection and reports toggles`() {
+        val red = FieldData.EnumItemData(id = "1", title = "Red")
+        val blue = FieldData.EnumItemData(id = "2", title = "Blue")
+        setContent(
+            SingleSelectFilterItem(
+                key = 1L,
+                order = 1,
+                fields = listOf(field),
+                field = field,
+                conditions = FilterCondition.forKind(FilterKind.MULTI_SELECT),
+                condition = FilterCondition.IN,
+                values = listOf(red, blue),
+                selectedValue = null,
+                showConditionError = false,
+                showValueError = false,
+                selectedValues = listOf(red),
+                isMultiValue = true
+            )
+        )
+
+        composeRule.onNodeWithText("Red").performClick()
+        composeRule.onNodeWithText("Blue").performClick()
+
+        assertThat(toggled).isEqualTo(0 to blue)
     }
 
     @Test

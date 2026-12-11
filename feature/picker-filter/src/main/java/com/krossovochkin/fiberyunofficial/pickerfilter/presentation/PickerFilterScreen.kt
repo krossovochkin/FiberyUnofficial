@@ -111,6 +111,7 @@ fun PickerFilterScreen(
         onConditionSelected = { position, condition -> viewModel.onConditionSelected(position, condition) },
         onValueSelected = { position, value -> viewModel.onSingleSelectValueSelected(position, value) },
         onTextChanged = { position, text -> viewModel.onTextChanged(position, text) },
+        onValueToggled = { position, value -> viewModel.onValueToggled(position, value) },
         onDeleteClicked = { viewModel.onDeleteClicked(it) },
         onAddFilterClicked = { viewModel.onAddFilterClicked() },
         onApply = { viewModel.applyFilter(onFilterApply) },
@@ -131,6 +132,7 @@ fun PickerFilterContent(
     onAddFilterClicked: () -> Unit,
     onApply: () -> Unit,
     onTextChanged: (Int, String) -> Unit = { _, _ -> },
+    onValueToggled: (Int, FieldData.EnumItemData) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
 
@@ -221,6 +223,7 @@ fun PickerFilterContent(
                                 onFieldSelected = { onFieldSelected(dataPosition, it) },
                                 onConditionSelected = { onConditionSelected(dataPosition, it) },
                                 onValueSelected = { onValueSelected(dataPosition, it) },
+                                onValueToggled = { onValueToggled(dataPosition, it) },
                                 onDeleteClicked = { onDeleteClicked(dataPosition) },
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -359,6 +362,7 @@ private fun FilterCard(
     onFieldSelected: (FiberyFieldSchema?) -> Unit,
     onConditionSelected: (FilterCondition?) -> Unit,
     onValueSelected: (FieldData.EnumItemData?) -> Unit,
+    onValueToggled: (FieldData.EnumItemData) -> Unit,
     onDeleteClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -433,11 +437,10 @@ private fun FilterCard(
                                 onConditionSelected = onConditionSelected,
                                 modifier = Modifier.weight(1f)
                             )
-                            ValueDropdown(
-                                values = item.values,
-                                selectedValue = item.selectedValue,
-                                isError = item.showValueError,
+                            FilterValueInput(
+                                item = item,
                                 onValueSelected = onValueSelected,
+                                onValueToggled = onValueToggled,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -460,11 +463,10 @@ private fun FilterCard(
                             onConditionSelected = onConditionSelected,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        ValueDropdown(
-                            values = item.values,
-                            selectedValue = item.selectedValue,
-                            isError = item.showValueError,
+                        FilterValueInput(
+                            item = item,
                             onValueSelected = onValueSelected,
+                            onValueToggled = onValueToggled,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -770,6 +772,98 @@ private fun ConditionDropdown(
                         onConditionSelected(condition)
                         expanded = false
                     },
+                    trailingIcon = if (selected) {
+                        {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null
+                            )
+                        }
+                    } else {
+                        null
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterValueInput(
+    item: SingleSelectFilterItem,
+    onValueSelected: (FieldData.EnumItemData?) -> Unit,
+    onValueToggled: (FieldData.EnumItemData) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (item.isMultiValue) {
+        MultiValueDropdown(
+            values = item.values,
+            selectedValues = item.selectedValues,
+            isError = item.showValueError,
+            onValueToggled = onValueToggled,
+            modifier = modifier
+        )
+    } else {
+        ValueDropdown(
+            values = item.values,
+            selectedValue = item.selectedValue,
+            isError = item.showValueError,
+            onValueSelected = onValueSelected,
+            modifier = modifier
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MultiValueDropdown(
+    values: List<FieldData.EnumItemData>,
+    selectedValues: List<FieldData.EnumItemData>,
+    isError: Boolean,
+    onValueToggled: (FieldData.EnumItemData) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        modifier = modifier
+    ) {
+        OutlinedTextField(
+            value = selectedValues.joinToString { it.title },
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(text = stringResource(id = R.string.picker_filter_value_label)) },
+            placeholder = { Text(text = stringResource(id = R.string.picker_filter_value_placeholder)) },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Filled.Tag,
+                    contentDescription = null
+                )
+            },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            isError = isError,
+            supportingText = if (isError) {
+                { Text(text = stringResource(id = R.string.picker_filter_value_required)) }
+            } else {
+                null
+            },
+            singleLine = true,
+            modifier = Modifier
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                .fillMaxWidth()
+        )
+        // Stays open on pick so several values can be ticked in a row.
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            values.forEach { value ->
+                val selected = selectedValues.any { it.id == value.id }
+                DropdownMenuItem(
+                    text = { Text(text = value.title) },
+                    onClick = { onValueToggled(value) },
                     trailingIcon = if (selected) {
                         {
                             Icon(
