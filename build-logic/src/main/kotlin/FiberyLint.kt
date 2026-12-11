@@ -40,6 +40,7 @@ private fun Lint.configure() {
         "GradleDependency",
         "GradlePluginVersion",
         "AndroidGradlePluginVersion",
-        "NewerVersionAvailable"
+        "NewerVersionAvailable",
+        "GradleVersion"
     )
 }
