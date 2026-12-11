@@ -38,6 +38,8 @@ private fun Lint.configure() {
 
         "MonochromeLauncherIcon",
         "GradleDependency",
-        "AndroidGradlePluginVersion"
+        "GradlePluginVersion",
+        "AndroidGradlePluginVersion",
+        "NewerVersionAvailable"
     )
 }
