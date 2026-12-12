@@ -57,6 +57,7 @@ class EntityPickerContentTest {
         bgColor = NativeColor.Simple(0xFF4CAF50.toInt()),
         hasBackButton = true
     )
+    private val focusRequester = FocusRequester()
     private val progress = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)
 
     private var picked: FiberyEntityData? = null
@@ -78,7 +79,7 @@ class EntityPickerContentTest {
                     toolbarViewState = toolbar,
                     searchQuery = searchQuery,
                     isSearchExpanded = isSearchExpanded,
-                    focusRequester = FocusRequester(),
+                    focusRequester = focusRequester,
                     itemCount = { entities.size },
                     itemAt = { entities[it] },
                     isRefreshing = { isRefreshing },
