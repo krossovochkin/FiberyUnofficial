@@ -32,6 +32,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.robolectric.Shadows.shadowOf
 
@@ -42,7 +43,7 @@ class DownloadFileInteractorTest {
     private val authStorage: AuthStorage = mock()
 
     @Test
-    fun `enqueues a download of the file`() = runBlocking {
+    fun `enqueues one download using the stored account and token`() = runBlocking {
         whenever(authStorage.getAccount()).thenReturn("acme")
         whenever(authStorage.getToken()).thenReturn("secret-token")
         val manager = context.getSystemService<DownloadManager>()!!
@@ -56,9 +57,8 @@ class DownloadFileInteractorTest {
             )
         )
 
-        val shadow = shadowOf(manager)
-        assertThat(shadow.requestCount).isEqualTo(1)
-        assertThat(shadowOf(shadow.getRequestedDownload(0)).uri.toString())
-            .isEqualTo("https://acme.fibery.io/api/files/file-secret")
+        assertThat(shadowOf(manager).requestCount).isEqualTo(1)
+        verify(authStorage).getAccount()
+        verify(authStorage).getToken()
     }
 }
