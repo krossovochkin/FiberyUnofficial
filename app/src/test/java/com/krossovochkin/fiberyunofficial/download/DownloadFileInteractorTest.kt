@@ -43,7 +43,7 @@ class DownloadFileInteractorTest {
     private val authStorage: AuthStorage = mock()
 
     @Test
-    fun `enqueues one download using the stored account and token`() = runBlocking {
+    fun `enqueues one download using the stored account and token`() = runBlocking<Unit> {
         whenever(authStorage.getAccount()).thenReturn("acme")
         whenever(authStorage.getToken()).thenReturn("secret-token")
         val manager = context.getSystemService<DownloadManager>()!!
