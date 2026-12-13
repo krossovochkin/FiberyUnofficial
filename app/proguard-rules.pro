@@ -86,3 +86,6 @@
 # kept. Suspend functions are wrapped in continuations where the type argument
 # is used.
 -keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation
+
+### Hilt testing (referenced from the shrunk androidTest APK)
+-dontwarn com.google.auto.value.**
