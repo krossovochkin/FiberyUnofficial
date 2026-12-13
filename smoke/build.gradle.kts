@@ -61,6 +61,12 @@ configurations.configureEach {
     }
 }
 
+// The check demands shrinking of the test project when the tested app is shrunk. It is meant for tests
+// that call classes of the app, these tests only use its UI.
+tasks.matching { it.name.startsWith("checkTestedAppObfuscation") }.configureEach {
+    enabled = false
+}
+
 dependencies {
     implementation(libs.androidx.test.ext.junit)
     implementation(libs.androidx.test.runner)
