@@ -53,13 +53,11 @@ androidComponents {
     }
 }
 
-// :app has dependencies without versions, they get them from the Compose BOM of :app.
-// A platform of a project is not applied when its dependencies are resolved from another project,
-// so the BOM is added to the configuration that resolves the tested app.
+// Only the APK of :app is needed to test it, not the dependencies of :app.
+// Resolving them as well fails on dependencies that get their versions from a BOM of :app.
 configurations.configureEach {
     if (name.endsWith("TestedApks")) {
-        // inside this block "dependencies" is the dependency set of the configuration, so use the project's
-        project.dependencies.add(name, project.dependencies.platform(libs.compose.bom))
+        isTransitive = false
     }
 }
 
