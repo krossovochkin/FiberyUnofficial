@@ -33,6 +33,8 @@ extensions.configure<ApplicationExtension> {
             if (providers.gradleProperty("fibery.minifyDebug").isPresent) {
                 isMinifyEnabled = true
                 proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+                // the test APK is shrunk with its own rules
+                testProguardFiles("proguard-test-rules.pro")
             }
         }
         getByName("release") {
