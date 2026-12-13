@@ -58,7 +58,8 @@ androidComponents {
 // so the BOM is added to the configuration that resolves the tested app.
 configurations.configureEach {
     if (name.endsWith("TestedApks")) {
-        dependencies.add(name, dependencies.platform(libs.compose.bom))
+        // inside this block "dependencies" is the dependency set of the configuration, so use the project's
+        project.dependencies.add(name, project.dependencies.platform(libs.compose.bom))
     }
 }
 
