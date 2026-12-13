@@ -95,11 +95,27 @@ jobs:
           ./gradlew :app:pixel2api30DebugAndroidTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
           -Pandroid.testInstrumentationRunnerArguments.FIBERY_API_TOKEN="$FIBERY_API_TOKEN"
+      - name: Run golden path on the release build
+        env:
+          FIBERY_API_TOKEN: ${{ secrets.FIBERY_API_TOKEN }}
+        run: >
+          ./gradlew :smoke:pixel2api30SmokeAndroidTest
+          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+          -Pandroid.testInstrumentationRunnerArguments.FIBERY_API_TOKEN="$FIBERY_API_TOKEN"
+      - name: Fail if no golden path test ran
+        run: |
+          REPORT=$(find smoke/build/reports/androidTests -path '*allDevices*' -name index.html | head -1)
+          COUNT=$(grep -A1 'id="tests"' "$REPORT" | grep -o '<div class="counter">[0-9]*' | grep -o '[0-9]*$' | head -1)
+          echo "golden path tests ran: ${COUNT:-unknown}"
+          if [ "$COUNT" = "0" ]; then echo "No golden path test ran"; exit 1; fi
       - name: Upload instrumented test report
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: androidTest-report
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
+            smoke/build/reports/androidTests/
+            smoke/build/outputs/androidTest-results/
+            app/build/outputs/mapping/
