@@ -53,6 +53,15 @@ androidComponents {
     }
 }
 
+// :app has dependencies without versions, they get them from the Compose BOM of :app.
+// A platform of a project is not applied when its dependencies are resolved from another project,
+// so the BOM is added to the configuration that resolves the tested app.
+configurations.configureEach {
+    if (name.endsWith("TestedApks")) {
+        dependencies.add(name, dependencies.platform(libs.compose.bom))
+    }
+}
+
 dependencies {
     implementation(libs.androidx.test.ext.junit)
     implementation(libs.androidx.test.runner)
