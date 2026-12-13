@@ -93,6 +93,7 @@ jobs:
           FIBERY_API_TOKEN: ${{ secrets.FIBERY_API_TOKEN }}
         run: >
           ./gradlew :app:pixel2api30DebugAndroidTest
+          -Pfibery.minifyDebug=true
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
           -Pandroid.testInstrumentationRunnerArguments.FIBERY_API_TOKEN="$FIBERY_API_TOKEN"
       - name: Upload instrumented test report
@@ -103,3 +104,4 @@ jobs:
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
+            app/build/outputs/mapping/
