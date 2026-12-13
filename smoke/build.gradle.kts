@@ -19,6 +19,8 @@ android {
         create("smoke") {
             isDebuggable = true
             signingConfig = signingConfigs.getByName("debug")
+            // the libraries of :app have no "smoke" build type
+            matchingFallbacks += "release"
         }
     }
 
