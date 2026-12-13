@@ -55,6 +55,14 @@ android {
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
         }
+        // The release build (R8, no debuggable) signed with the debug key, so that CI can install it.
+        // The golden path test of the :smoke module runs on it.
+        register("smoke") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".smoke"
+            matchingFallbacks += "release"
+        }
     }
 
     kotlin {

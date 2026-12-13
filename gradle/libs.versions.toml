@@ -52,6 +52,7 @@ androidx-test = "1.8.0-alpha04"
 androidx-test-rules = "1.8.0-alpha04"
 
 androidx-test-orchestrator = "1.7.0-alpha04"
+androidx-test-uiautomator = "2.3.0"
 
 androidx-core = "1.19.1"
 
@@ -157,6 +158,7 @@ androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version
 
 espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "androidx-test-espresso" }
 
+androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "androidx-test-uiautomator" }
 androidx-test-orchestrator = { group = "androidx.test", name = "orchestrator", version.ref = "androidx-test-orchestrator" }
 
 androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidx-test" }

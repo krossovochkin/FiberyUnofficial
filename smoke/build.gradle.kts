@@ -1,0 +1,58 @@
+plugins {
+    id("com.android.test")
+}
+
+android {
+    namespace = "com.krossovochkin.fiberyunofficial.smoke"
+    compileSdk = libs.versions.android.compile.sdk.get().toInt()
+
+    defaultConfig {
+        minSdk = libs.versions.android.min.sdk.get().toInt()
+        targetSdk = libs.versions.android.target.sdk.get().toInt()
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // black box tests: they only use the UI of the installed :app, none of its classes
+    targetProjectPath = ":app"
+
+    buildTypes {
+        create("smoke") {
+            isDebuggable = true
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+
+    testOptions {
+        managedDevices {
+            localDevices {
+                create("pixel2api30") {
+                    device = "Pixel 2"
+                    apiLevel = 30
+                    systemImageSource = "aosp-atd"
+                }
+            }
+        }
+    }
+}
+
+kotlin {
+    jvmToolchain(21)
+}
+
+// only the variant that tests the release-like build of the app is needed
+androidComponents {
+    beforeVariants { variantBuilder ->
+        variantBuilder.enable = variantBuilder.buildType == "smoke"
+    }
+}
+
+dependencies {
+    implementation(libs.androidx.test.ext.junit)
+    implementation(libs.androidx.test.runner)
+    implementation(libs.androidx.test.uiautomator)
+}
