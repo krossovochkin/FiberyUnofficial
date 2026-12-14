@@ -7,8 +7,6 @@ android {
     compileSdk = libs.versions.android.compile.sdk.get().toInt()
 
     defaultConfig {
-        // must differ from the package of the tested app (its id + ".smoke"), which is installed first
-        applicationId = "com.krossovochkin.fiberyunofficial.uitest"
         minSdk = libs.versions.android.min.sdk.get().toInt()
         targetSdk = libs.versions.android.target.sdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
