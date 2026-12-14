@@ -98,10 +98,13 @@ jobs:
       - name: Run golden path on the release build
         env:
           FIBERY_API_TOKEN: ${{ secrets.FIBERY_API_TOKEN }}
-        run: >
-          ./gradlew :smoke:pixel2api30SmokeAndroidTest
-          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
-          -Pandroid.testInstrumentationRunnerArguments.FIBERY_API_TOKEN="$FIBERY_API_TOKEN"
+        run: |
+          mkdir -p smoke/build/logcat
+          # the app process crash kills the instrumentation, so capture logcat from outside
+          (adb wait-for-device logcat -v threadtime > smoke/build/logcat/logcat.txt 2>&1 &)
+          ./gradlew :smoke:pixel2api30SmokeAndroidTest \
+            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect \
+            -Pandroid.testInstrumentationRunnerArguments.FIBERY_API_TOKEN="$FIBERY_API_TOKEN"
       - name: Fail if no golden path test ran
         run: |
           REPORT=$(find smoke/build/reports/androidTests -path '*allDevices*' -name index.html | head -1)
@@ -118,4 +121,5 @@ jobs:
             app/build/outputs/androidTest-results/
             smoke/build/reports/androidTests/
             smoke/build/outputs/androidTest-results/
+            smoke/build/logcat/
             app/build/outputs/mapping/
