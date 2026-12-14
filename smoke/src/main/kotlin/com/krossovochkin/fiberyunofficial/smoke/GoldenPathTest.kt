@@ -32,7 +32,6 @@ class GoldenPathTest {
             "$TOKEN_ARGUMENT instrumentation argument is missing"
         }
 
-        device.executeShellCommand("pm clear $PACKAGE")
         device.pressHome()
         device.executeShellCommand("monkey -p $PACKAGE -c android.intent.category.LAUNCHER 1")
 
