@@ -17,6 +17,8 @@ private const val PACKAGE = "com.krossovochkin.fiberyunofficial.smoke"
 private const val TIMEOUT_MILLIS = 30_000L
 private const val ACCOUNT_NAME = "krossovochkin"
 private const val MAX_SCROLLS = 20
+private const val GESTURE_MARGIN_DIVIDER = 5
+private const val SCROLL_PERCENT = 0.5f
 private const val TOKEN_ARGUMENT = "FIBERY_API_TOKEN"
 
 /**
@@ -54,10 +56,10 @@ class GoldenPathTest {
         // The details are a lazy list: a field is composed only when it gets on the screen.
         // The rich text field is rendered by an AndroidView (Markwon), so it has to be scrolled to.
         val list = await(By.scrollable(true))
-        list.setGestureMargin(device.displayWidth / 5)
+        list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVIDER)
         var scrolls = 0
         while (!device.hasObject(By.text("Rich Text")) && scrolls++ < MAX_SCROLLS) {
-            list.scroll(Direction.DOWN, 0.5f)
+            list.scroll(Direction.DOWN, SCROLL_PERCENT)
         }
         await(By.text("Rich Text"))
         assertTrue("the app is not in the foreground", device.hasObject(By.pkg(PACKAGE)))
