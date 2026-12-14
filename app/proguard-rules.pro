@@ -86,3 +86,11 @@
 # kept. Suspend functions are wrapped in continuations where the type argument
 # is used.
 -keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation
+
+### MARKWON / COMMONMARK
+
+# MarkwonVisitorImpl looks node visitors up by node.getClass(). With R8 full mode the commonmark node
+# classes (and the visitors of CorePlugin) get merged, so a visitor receives a node of another class:
+# ClassCastException in CorePlugin while rendering any rich text field.
+-keep class org.commonmark.** { *; }
+-keep class io.noties.markwon.** { *; }
