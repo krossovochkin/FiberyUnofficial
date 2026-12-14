@@ -12,13 +12,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: ./.github/actions/setup
+      - name: set up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Setup Gradle
+        run: chmod +x gradlew
       - name: Setup version
         run: chmod +x scripts/update_version.sh
       - name: Update version
         run: ./scripts/update_version.sh ${{ github.event.inputs.version }}
       - name: Test
-        run: ./gradlew detektAll lintDebug testDebugUnitTest --no-daemon
+        run: ./gradlew detektAll lintDebug testDebug --no-daemon
       - name: Push changes
         uses: actions-js/push@master
         with:
@@ -35,6 +43,11 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+      - name: Upload R8 mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-mapping-${{ github.event.inputs.version }}
+          path: app/build/outputs/mapping/release/
       - name: Setup Python
         uses: actions/setup-python@v7
         with:

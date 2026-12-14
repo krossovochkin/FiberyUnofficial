@@ -19,6 +19,7 @@ rootProject.name = "FiberyUnofficial"
 includeBuild("build-logic")
 
 include(":app")
+include(":smoke")
 include(":core:domain")
 include(":core:data:serialization")
 include(":core:data:api")

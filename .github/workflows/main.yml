@@ -96,10 +96,49 @@ jobs:
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
           -Pandroid.testInstrumentationRunnerArguments.FIBERY_API_TOKEN="$FIBERY_API_TOKEN"
       - name: Upload instrumented test report
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: androidTest-report
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
+
+  smoke-tests:
+    needs: [instrumented-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run golden path on the release build
+        env:
+          FIBERY_API_TOKEN: ${{ secrets.FIBERY_API_TOKEN }}
+        run: |
+          mkdir -p smoke/build/logcat
+          # the app process crash kills the instrumentation, so capture logcat from outside
+          (adb wait-for-device logcat -v threadtime > smoke/build/logcat/logcat.txt 2>&1 &)
+          ./gradlew :smoke:pixel2api30SmokeAndroidTest \
+            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect \
+            -Pandroid.testInstrumentationRunnerArguments.FIBERY_API_TOKEN="$FIBERY_API_TOKEN"
+      - name: Fail if no golden path test ran
+        run: |
+          REPORT=$(find smoke/build/reports/androidTests -path '*allDevices*' -name index.html | head -1)
+          COUNT=$(grep -A1 'id="tests"' "$REPORT" | grep -o '<div class="counter">[0-9]*' | grep -o '[0-9]*$' | head -1)
+          echo "golden path tests ran: ${COUNT:-unknown}"
+          if [ "$COUNT" = "0" ]; then echo "No golden path test ran"; exit 1; fi
+      - name: Upload smoke test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-report
+          path: |
+            smoke/build/reports/androidTests/
+            smoke/build/outputs/androidTest-results/
+            smoke/build/logcat/
+            app/build/outputs/mapping/
