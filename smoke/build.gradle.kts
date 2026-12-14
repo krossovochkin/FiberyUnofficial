@@ -3,7 +3,8 @@ plugins {
 }
 
 android {
-    namespace = "com.krossovochkin.fiberyunofficial.smoke"
+    // must differ from the tested app package (its id + ".smoke"), else INSTALL_FAILED_VERSION_DOWNGRADE
+    namespace = "com.krossovochkin.fiberyunofficial.uitest"
     compileSdk = libs.versions.android.compile.sdk.get().toInt()
 
     defaultConfig {
