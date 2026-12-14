@@ -61,6 +61,7 @@ android {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".smoke"
+            proguardFile("proguard-smoke.pro")
             matchingFallbacks += "release"
         }
     }
