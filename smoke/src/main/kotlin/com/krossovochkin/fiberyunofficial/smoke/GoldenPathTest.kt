@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -15,6 +16,7 @@ import org.junit.runner.RunWith
 private const val PACKAGE = "com.krossovochkin.fiberyunofficial.smoke"
 private const val TIMEOUT_MILLIS = 30_000L
 private const val ACCOUNT_NAME = "krossovochkin"
+private const val MAX_SCROLLS = 20
 private const val TOKEN_ARGUMENT = "FIBERY_API_TOKEN"
 
 /**
@@ -48,6 +50,16 @@ class GoldenPathTest {
 
         // the toolbar of the details screen, a crash of the app would leave the test here
         await(By.desc("Delete"))
+
+        // The details are a lazy list: a field is composed only when it gets on the screen.
+        // The rich text field is rendered by an AndroidView (Markwon), so it has to be scrolled to.
+        val list = await(By.scrollable(true))
+        list.setGestureMargin(device.displayWidth / 5)
+        var scrolls = 0
+        while (!device.hasObject(By.text("Rich Text")) && scrolls++ < MAX_SCROLLS) {
+            list.scroll(Direction.DOWN, 0.5f)
+        }
+        await(By.text("Rich Text"))
         assertTrue("the app is not in the foreground", device.hasObject(By.pkg(PACKAGE)))
     }
 
