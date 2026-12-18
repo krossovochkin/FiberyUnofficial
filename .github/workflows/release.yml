@@ -11,7 +11,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Setup version
         run: chmod +x scripts/update_version.sh
@@ -34,14 +34,14 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
       - name: Upload R8 mapping
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-mapping-${{ github.event.inputs.version }}
           path: app/build/outputs/mapping/release/
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: 3.13
+          python-version: 3.15
       - name: Setup Python dependencies
         run: |
            python -m pip install --upgrade pip
