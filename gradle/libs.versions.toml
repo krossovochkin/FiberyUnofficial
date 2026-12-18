@@ -84,8 +84,6 @@ androidx-compose-material3 = "1.4.0-beta03"
 
 androidx-compose-navigation = "2.10.2"
 
-gradle-plugin-compose-compiler = "2.5.0"
-
 screenshot = "0.0.1-alpha18"
 
 robolectric = "4.18.1"
@@ -101,7 +99,7 @@ gradle-plugin-kotlin-serialization = { group = "org.jetbrains.kotlin", name = "k
 
 gradle-plugin-ksp = { group = "com.google.devtools.ksp", name = "com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
 
-gradle-plugin-compose-compiler = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "gradle-plugin-compose-compiler" }
+gradle-plugin-compose-compiler = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
 
 gradle-navigation-safe-args = { group = "androidx.navigation", name = "navigation-safe-args-gradle-plugin", version.ref = "androidx-navigation" }
 
