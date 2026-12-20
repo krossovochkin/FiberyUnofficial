@@ -3,11 +3,12 @@ plugins {
 }
 
 android {
+    val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
     // must differ from the tested app package (its id + ".smoke"), else INSTALL_FAILED_VERSION_DOWNGRADE
     namespace = "com.krossovochkin.fiberyunofficial.uitest"
     compileSdk {
-        version = release(libs.findVersion("android-compile-sdk").get().requiredVersion.toInt()) {
-            minorApiLevel = libs.findVersion("android-compile-sdk-minor").get().requiredVersion.toInt()
+        version = release(catalog.findVersion("android-compile-sdk").get().requiredVersion.toInt()) {
+            minorApiLevel = catalog.findVersion("android-compile-sdk-minor").get().requiredVersion.toInt()
         }
     }
     defaultConfig {
