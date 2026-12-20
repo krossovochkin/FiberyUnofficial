@@ -16,7 +16,11 @@ configureKover()
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
 extensions.configure<ApplicationExtension> {
-    compileSdk = libs.findVersion("android-compile-sdk").get().requiredVersion.toInt()
+    compileSdk {
+        version = release(libs.findVersion("android-compile-sdk").get().requiredVersion.toInt()) {
+            minorApiLevel = libs.findVersion("android-compile-sdk-minor").get().requiredVersion.toInt()
+        }
+    }
 
     defaultConfig {
         minSdk = libs.findVersion("android-min-sdk").get().requiredVersion.toInt()
