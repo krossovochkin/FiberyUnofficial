@@ -5,8 +5,11 @@ plugins {
 android {
     // must differ from the tested app package (its id + ".smoke"), else INSTALL_FAILED_VERSION_DOWNGRADE
     namespace = "com.krossovochkin.fiberyunofficial.uitest"
-    compileSdk = libs.versions.android.compile.sdk.get().toInt()
-
+    compileSdk {
+        version = release(libs.findVersion("android-compile-sdk").get().requiredVersion.toInt()) {
+            minorApiLevel = libs.findVersion("android-compile-sdk-minor").get().requiredVersion.toInt()
+        }
+    }
     defaultConfig {
         minSdk = libs.versions.android.min.sdk.get().toInt()
         targetSdk = libs.versions.android.target.sdk.get().toInt()
