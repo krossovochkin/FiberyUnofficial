@@ -69,12 +69,22 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Compare screenshots with reference images
         run: ./gradlew :app:verifyScreenshots
-      - name: Upload screenshot report
+      - name: Collect screenshot images
+        if: failure()
+        run: |
+          RESULTS=app/build/intermediates/debug/testDebugScreenshotTestDefaultTestSuite/results
+          mkdir -p screenshots
+          cp -r app/src/screenshotTestDefaultDebug/reference screenshots/reference
+          cp -r "$RESULTS/rendered" screenshots/new
+          # No diffs are generated when image sizes differ
+          cp -r "$RESULTS/diffs" screenshots/diff || true
+      - name: Upload screenshot images
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: screenshot-report
-          path: '**/build/reports/tests/'
+          name: screenshot-comparison
+          path: screenshots/
+          if-no-files-found: ignore
 
   instrumented-tests:
     needs: [detekt, lint, unit-tests, screenshot-tests]
