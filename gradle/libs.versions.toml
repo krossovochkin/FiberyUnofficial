@@ -6,8 +6,9 @@ kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 [versions]
 
 android-compile-sdk = "37"
+android-compile-sdk-minor = "37.2"
 
-android-min-sdk = "24"
+android-min-sdk = "34"
 
 android-target-sdk = "37"
 
