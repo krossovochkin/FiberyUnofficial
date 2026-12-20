@@ -1,12 +1,12 @@
 package com.krossovochkin.auth
 
 import android.content.Context
-import android.util.Base64
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.aead.AesGcmKeyManager
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.Base64
 import javax.inject.Inject
 
 private const val KEYSET_NAME = "fiberyunofficialauth"
@@ -31,12 +31,12 @@ class EncryptionService @Inject constructor(
 
     fun encrypt(input: String): String {
         val encryptedBytes = aead.encrypt(input.toByteArray(), null)
-        return Base64.encodeToString(encryptedBytes, Base64.NO_WRAP)
+        return Base64.getEncoder().encodeToString(encryptedBytes)
     }
 
     fun decrypt(encrypted: String?): String {
         if (encrypted.isNullOrEmpty()) return ""
-        val encryptedBytes = Base64.decode(encrypted, Base64.NO_WRAP)
+        val encryptedBytes = Base64.getDecoder().decode(encrypted)
         return String(aead.decrypt(encryptedBytes, null))
     }
 }

@@ -38,9 +38,9 @@ android {
     testOptions {
         managedDevices {
             localDevices {
-                create("pixel2api30") {
+                create("pixel2api34") {
                     device = "Pixel 2"
-                    apiLevel = 30
+                    apiLevel = 34
                     systemImageSource = "aosp-atd"
                 }
             }

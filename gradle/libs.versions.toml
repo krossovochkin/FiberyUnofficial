@@ -8,7 +8,7 @@ kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 android-compile-sdk = "37"
 android-compile-sdk-minor = "2"
 
-android-min-sdk = "30"
+android-min-sdk = "34"
 
 android-target-sdk = "37"
 
@@ -64,8 +64,6 @@ detekt = "1.23.8"
 gradle-plugin-android = "9.6.0-rc01"
 
 kover = "0.9.11"
-
-threetenabp = "1.4.9"
 
 tink-android = "1.24.0"
 
@@ -137,7 +135,6 @@ core-splashscreen = { group = "androidx.core", name = "core-splashscreen", versi
 
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit2" }
 
-threetenabp = { group = "com.jakewharton.threetenabp", name = "threetenabp", version.ref = "threetenabp" }
 
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 

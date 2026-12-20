@@ -30,9 +30,9 @@ import com.krossovochkin.fiberyunofficial.domain.FiberyFieldSchema
 import com.krossovochkin.fiberyunofficial.domain.FieldData
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
-import org.threeten.bp.LocalDate
-import org.threeten.bp.LocalDateTime
 import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalDateTime
 
 private val PRIMITIVE_TYPES = listOf(
     "fibery/uuid",

@@ -27,7 +27,7 @@ import com.krossovochkin.fiberyunofficial.api.dto.FiberyCommandBody
 import com.krossovochkin.fiberyunofficial.domain.ParentEntityData
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
-import org.threeten.bp.LocalDateTime
+import java.time.LocalDateTime
 
 class GetCommentListInteractorTest {
 

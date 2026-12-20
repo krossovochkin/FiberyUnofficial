@@ -72,7 +72,7 @@ import com.krossovochkin.fiberyunofficial.ui.FiberyTheme
 import com.krossovochkin.filelist.presentation.FileListContent
 import com.krossovochkin.filelist.presentation.FileListItem
 import io.noties.markwon.Markwon
-import org.threeten.bp.LocalDateTime
+import java.time.LocalDateTime
 
 private val taskSchema = typeSchema("Projects/Task")
 private val statusField = fieldSchema("Status", "Projects/Task State")

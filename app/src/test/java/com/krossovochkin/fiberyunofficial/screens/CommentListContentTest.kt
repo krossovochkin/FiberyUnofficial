@@ -39,7 +39,7 @@ import io.noties.markwon.Markwon
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.threeten.bp.LocalDateTime
+import java.time.LocalDateTime
 
 @RunWith(AndroidJUnit4::class)
 class CommentListContentTest {

@@ -43,7 +43,6 @@ android {
             storePassword = System.getenv()["RELEASE_STORE_PASSWORD"]
             keyAlias = System.getenv()["RELEASE_KEY_ALIAS"]
             keyPassword = System.getenv()["RELEASE_KEY_PASSWORD"]
-            enableV1Signing = true
             enableV2Signing = true
         }
     }
@@ -101,9 +100,9 @@ android {
 
         managedDevices {
             localDevices {
-                create("pixel2api30") {
+                create("pixel2api34") {
                     device = "Pixel 2"
-                    apiLevel = 30
+                    apiLevel = 34
                     systemImageSource = "aosp-atd"
                 }
             }
