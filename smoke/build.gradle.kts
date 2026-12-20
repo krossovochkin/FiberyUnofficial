@@ -2,8 +2,9 @@ plugins {
     id("com.android.test")
 }
 
+val catalog = project.extensions.getByType<VersionCatalogsExtension>().named("libs")
+
 android {
-    val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
     // must differ from the tested app package (its id + ".smoke"), else INSTALL_FAILED_VERSION_DOWNGRADE
     namespace = "com.krossovochkin.fiberyunofficial.uitest"
     compileSdk {
