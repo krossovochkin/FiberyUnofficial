@@ -18,7 +18,6 @@ dependencies {
     implementation(project(":core:presentation:resources"))
 
     implementation(libs.compose.foundation)
-    implementation(libs.hilt.lifecycle.viewmodel.compose)
     implementation(libs.compose.lifecycle.viewmodel)
 
     testImplementation(libs.junit.junit)
