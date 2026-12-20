@@ -2,6 +2,7 @@ package com.krossovochkin.auth
 
 import android.content.Context
 import com.google.crypto.tink.Aead
+import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.aead.AesGcmKeyManager
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
@@ -27,7 +28,7 @@ class EncryptionService @Inject constructor(
         .withMasterKeyUri(MASTER_KEY_URI)
         .build()
         .keysetHandle
-        .getPrimitive(Aead::class.java)
+        .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
 
     fun encrypt(input: String): String {
         val encryptedBytes = aead.encrypt(input.toByteArray(), null)

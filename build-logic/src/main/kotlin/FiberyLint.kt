@@ -19,9 +19,7 @@ fun Project.configureLint() {
 
 private fun Lint.configure() {
     abortOnError = true
-    htmlReport = false
     warningsAsErrors = true
-    xmlReport = false
     disable += listOf(
         "UnknownIssueId",
         "ObsoleteLintCustomCheck",

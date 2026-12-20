@@ -67,8 +67,7 @@ object AnySerializer : KSerializer<Any> {
             else -> {
                 @Suppress("UNCHECKED_CAST")
                 val kClass = this::class as KClass<Any>
-                val serializer = kClass.serializer() as KSerializer<Any?>
-                encoder.json.encodeToJsonElement(serializer, this)
+                encoder.json.encodeToJsonElement(kClass.serializer(), this)
             }
         }
     }
