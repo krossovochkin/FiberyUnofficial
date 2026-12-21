@@ -6,12 +6,12 @@ import androidx.compose.ui.test.hasText
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import org.threeten.bp.LocalDate
-import org.threeten.bp.LocalDateTime
-import org.threeten.bp.format.DateTimeFormatter
-import org.threeten.bp.format.FormatStyle
 import java.math.BigDecimal
 import java.text.DecimalFormat
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 private const val DATE_TIME = """.*\d{4}.*\d{1,2}:\d{2}.*"""
 private const val ANY = ".*"

@@ -32,8 +32,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.mock
 
-// Mapping of loaded comments is not covered here: it formats dates with the system time zone,
-// whose data ThreeTenABP loads from Android assets.
 class CommentListViewModelTest {
 
     @get:Rule

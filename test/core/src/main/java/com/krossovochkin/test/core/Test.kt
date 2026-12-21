@@ -8,12 +8,13 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlin.coroutines.ContinuationInterceptor
 
 @Suppress("EXPERIMENTAL_IS_NOT_ENABLED")
 @OptIn(ExperimentalStdlibApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 fun runBlockingAndroidTest(block: TestScope.() -> Unit) {
     runTest(UnconfinedTestDispatcher()) {
-        Dispatchers.setMain(this.coroutineContext[CoroutineDispatcher]!!)
+        Dispatchers.setMain(this.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher)
         this.block()
         Dispatchers.resetMain()
     }

@@ -46,8 +46,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.util.Calendar
-import java.util.GregorianCalendar
+import java.time.YearMonth
 
 @HiltViewModel(assistedFactory = PickerFilterViewModel.Factory::class)
 class PickerFilterViewModel @AssistedInject constructor(
@@ -384,9 +383,7 @@ class PickerFilterViewModel @AssistedInject constructor(
         val match = DATE_REGEX.matchEntire(this) ?: return false
         val (year, month, day) = match.destructured.toList().map { it.toInt() }
         if (month !in 1..MONTHS) return false
-        val calendar = GregorianCalendar(year, month - 1, 1)
-        val daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
-        return day in 1..daysInMonth
+        return YearMonth.of(year, month).isValidDay(day)
     }
 
     private fun SingleSelectFilterItem.isComplete(): Boolean {

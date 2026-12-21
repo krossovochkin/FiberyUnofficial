@@ -6,9 +6,9 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
-import org.threeten.bp.LocalDate
-import org.threeten.bp.LocalDateTime
 import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalDateTime
 
 object BigDecimalSerializer : KSerializer<BigDecimal> {
     override val descriptor: SerialDescriptor =

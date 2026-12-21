@@ -26,9 +26,9 @@ import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import org.threeten.bp.LocalDate
-import org.threeten.bp.LocalDateTime
 import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.Locale
 
 @Serializable

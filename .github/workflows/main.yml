@@ -102,7 +102,7 @@ jobs:
         env:
           FIBERY_API_TOKEN: ${{ secrets.FIBERY_API_TOKEN }}
         run: >
-          ./gradlew :app:pixel2api30DebugAndroidTest
+          ./gradlew :app:pixel2api34DebugAndroidTest
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
           -Pandroid.testInstrumentationRunnerArguments.FIBERY_API_TOKEN="$FIBERY_API_TOKEN"
       - name: Upload instrumented test report
@@ -133,7 +133,7 @@ jobs:
           mkdir -p smoke/build/logcat
           # the app process crash kills the instrumentation, so capture logcat from outside
           (adb wait-for-device logcat -v threadtime > smoke/build/logcat/logcat.txt 2>&1 &)
-          ./gradlew :smoke:pixel2api30SmokeAndroidTest \
+          ./gradlew :smoke:pixel2api34SmokeAndroidTest \
             -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect \
             -Pandroid.testInstrumentationRunnerArguments.FIBERY_API_TOKEN="$FIBERY_API_TOKEN"
       - name: Fail if no golden path test ran

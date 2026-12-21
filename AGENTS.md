@@ -11,7 +11,7 @@ Requires JDK 21 and the Android SDK.
 ./gradlew detektAll lintDebug testDebug
 
 # instrumented tests: needs KVM and a Fibery API token
-./gradlew :app:pixel2api30DebugAndroidTest \
+./gradlew :app:pixel2api34DebugAndroidTest \
   -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect \
   -Pandroid.testInstrumentationRunnerArguments.FIBERY_API_TOKEN="$FIBERY_API_TOKEN"
 ```

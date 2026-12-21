@@ -12,7 +12,6 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
-import com.jakewharton.threetenabp.AndroidThreeTen
 import com.krossovochkin.fiberyunofficial.pageobjects.AppListScreen
 import com.krossovochkin.fiberyunofficial.pageobjects.EntityDetailsScreen
 import com.krossovochkin.fiberyunofficial.pageobjects.EntityListScreen
@@ -45,8 +44,6 @@ abstract class FiberyTest {
 
     @Before
     fun logIn() {
-        // HiltTestApplication replaces App, so App.onCreate initialization has to be repeated here
-        AndroidThreeTen.init(InstrumentationRegistry.getInstrumentation().targetContext.applicationContext)
         val token = requireNotNull(InstrumentationRegistry.getArguments().getString(TOKEN_ARGUMENT)) {
             "$TOKEN_ARGUMENT instrumentation argument is missing"
         }

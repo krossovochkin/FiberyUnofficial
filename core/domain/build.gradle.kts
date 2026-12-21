@@ -9,6 +9,5 @@ android {
 
 dependencies {
     api(libs.navigation3.runtime)
-    api(libs.threetenabp)
     implementation(project(":core:data:serialization"))
 }

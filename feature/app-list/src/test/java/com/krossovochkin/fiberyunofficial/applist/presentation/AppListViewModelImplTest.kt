@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package com.krossovochkin.fiberyunofficial.applist.presentation
 
 import com.krossovochkin.fiberyfunofficial.test.domain.FiberyAppDataBuilder
@@ -7,6 +9,7 @@ import com.krossovochkin.fiberyunofficial.ui.list.ListItem
 import com.krossovochkin.test.core.TestObserver
 import com.krossovochkin.test.core.runBlockingAndroidTest
 import com.krossovochkin.test.core.test
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -21,7 +24,7 @@ internal class AppListViewModelImplTest {
     private var exception: Exception? = null
 
     private val interactor: GetAppListInteractor = mock {
-        onBlocking { execute() } doSuspendableAnswer {
+        on { execute() } doSuspendableAnswer {
             delay(LOAD_TIME_MILLIS)
             if (exception != null) {
                 throw exception!!
