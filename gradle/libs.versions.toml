@@ -18,7 +18,7 @@ android-version-name = "0.26.1"
 
 datastore-preferences = "1.3.0"
 
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 
 kotlin-serialization = "1.13.0"
 
@@ -61,7 +61,7 @@ androidx-lifecycle = "2.11.1"
 
 detekt = "1.23.8"
 
-gradle-plugin-android = "9.6.0-rc01"
+gradle-plugin-android = "9.6.0-rc02"
 
 kover = "0.9.11"
 
